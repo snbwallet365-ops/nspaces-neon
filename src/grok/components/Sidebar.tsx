@@ -1,16 +1,17 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes } from "lucide-react";
+import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
-export type Section = "agents" | "cases" | "skills" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "agents" | "cases" | "skills" | "drive" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
   { id: "cases", label: "Visa Cases", icon: FileText, color: "#0a84ff" },
   { id: "skills", label: "Skills", icon: Boxes, color: "#af52de" },
+  { id: "drive", label: "Google Drive", icon: HardDrive, color: "#34c759" },
   { id: "browser", label: "Computer & Browser", icon: Globe, color: "#007aff" },
   { id: "brain", label: "Brain", icon: Brain, color: "#ff2d55" },
   { id: "automations", label: "Automations", icon: Workflow, color: "#af52de" },

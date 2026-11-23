@@ -9,6 +9,7 @@ import Sidebar, { NAV, type Section } from "./components/Sidebar";
 import ChatView from "./components/ChatView";
 import CasesView from "./components/CasesView";
 import SkillsView from "./components/SkillsView";
+import DriveView from "./components/DriveView";
 import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
@@ -128,6 +129,7 @@ export default function App() {
     switch (section) {
       case "cases": return <CasesView />;
       case "skills": return <SkillsView />;
+      case "drive": return <DriveView />;
       case "browser": return <BrowserView onOpenBot={selectBot} onNewBot={(preset) => setEditor({ open: true, id: null, preset })} />;
       case "brain": return <BrainView />;
       case "automations": return <AutomationsView />;

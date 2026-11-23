@@ -15,6 +15,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
+import { Route as ApiDriveActionRouteImport } from './routes/api.drive.$action'
 import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -47,6 +48,11 @@ const ApiComputerActionRoute = ApiComputerActionRouteImport.update({
   path: '/api/computer/$action',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDriveActionRoute = ApiDriveActionRouteImport.update({
+  id: '/api/drive/$action',
+  path: '/api/drive/$action',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGoogleHealthRoute = ApiGoogleHealthRouteImport.update({
   id: '/api/google/health',
   path: '/api/google/health',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
+  '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
+  '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
+  '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
+    | '/api/drive/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
+    | '/api/drive/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   id:
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
+    | '/api/drive/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -125,6 +137,7 @@ export interface RootRouteChildren {
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
   ApiComputerActionRoute: typeof ApiComputerActionRoute
+  ApiDriveActionRoute: typeof ApiDriveActionRoute
   ApiGoogleHealthRoute: typeof ApiGoogleHealthRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -173,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiComputerActionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/drive/$action': {
+      id: '/api/drive/$action'
+      path: '/api/drive/$action'
+      fullPath: '/api/drive/$action'
+      preLoaderRoute: typeof ApiDriveActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/google/health': {
       id: '/api/google/health'
       path: '/api/google/health'
@@ -207,6 +227,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
   ApiComputerActionRoute: ApiComputerActionRoute,
+  ApiDriveActionRoute: ApiDriveActionRoute,
   ApiGoogleHealthRoute: ApiGoogleHealthRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
