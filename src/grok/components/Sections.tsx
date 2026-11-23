@@ -36,7 +36,7 @@ function ServerCard() {
         <span className={cn("flex h-11 w-11 items-center justify-center rounded-[12px] text-white", online ? "bg-[#34c759]" : "bg-[#8e8e93]")}><Server size={22} /></span>
         <div className="min-w-0 flex-1">
           <div className="text-[16px] font-semibold">Playwright browser server</div>
-          <div className="text-[13px] text-label2">{online ? `Online · ${url} · real Chromium, click & type enabled` : "Offline · using cloud reader + screenshot fallback"}</div>
+          <div className="text-[13px] text-label2">{online ? `Online · ${url} · real Chromium, click & type enabled` : "Cloud reader active · hosted page reading works now; click/type needs the local Playwright server"}</div>
         </div>
         <button onClick={recheck} className="press rounded-full bg-grouped px-3 py-1.5 text-[13px] font-semibold text-[#007aff]">{checking ? <Loader2 size={14} className="animate-spin" /> : "Check"}</button>
       </div>

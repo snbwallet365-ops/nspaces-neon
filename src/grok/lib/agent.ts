@@ -26,6 +26,21 @@ export async function checkServer(): Promise<boolean> {
 }
 const server = () => S().settings.server.url.replace(/\/$/, "");
 
+/** Hosted bridge on this same deployment — works with no local Playwright server. */
+const cloudBridge = (path: string) => `${typeof location !== "undefined" ? location.origin : ""}/api/computer/${path}`;
+
+async function cloud(action: string, payload?: unknown): Promise<any> {
+  const url = cloudBridge(action) + (payload ? "" : "");
+  const r = await fetch(url, {
+    method: payload ? "POST" : "GET",
+    headers: { "Content-Type": "application/json" },
+    body: payload ? JSON.stringify(payload) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || `Bridge ${r.status}`);
+  return j;
+}
+
 function sleep(ms: number) { return new Promise((r) => setTimeout(r, ms)); }
 
 /** True when the browser server refused the connection (offline / not started). */
@@ -113,7 +128,14 @@ async function browse(bot: Bot, rawUrl: string) {
   const url = normUrl(rawUrl);
   liveBrowser(bot, url, `Opening ${new URL(url).hostname}`, true);
   if (R().serverOnline) {
-    const j = await withLivePolling(bot, url, "Loading page", () => srv("/browser/goto", { url }));
+    let j: any;
+    try {
+      j = await withLivePolling(bot, url, "Loading page", () => srv("/browser/goto", { url }));
+    } catch (e) {
+      if (!isOffline(e)) throw e;
+      j = await withLivePolling(bot, url, "Reading page (cloud)", () => cloud("goto", { url }));
+      R().set({ serverOnline: false });
+    }
     liveBrowser(bot, j.url, "Reading page", false, j.screenshot, j.title);
     S().addSession({ botId: bot.id, url: j.url, title: j.title, screenshot: j.screenshot });
     return { text: `URL: ${j.url}\nTitle: ${j.title}\n\n${String(j.text).slice(0, 7000)}`, screenshot: j.screenshot as string, url: j.url as string, title: j.title as string };
@@ -133,7 +155,14 @@ async function search(bot: Bot, query: string) {
   const ddg = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
   liveBrowser(bot, ddg, `Searching “${query}”`, true);
   if (R().serverOnline) {
-    const j = await withLivePolling(bot, ddg, "Searching", () => srv("/browser/search", { query }));
+    let j: any;
+    try {
+      j = await withLivePolling(bot, ddg, "Searching", () => srv("/browser/search", { query }));
+    } catch (e) {
+      if (!isOffline(e)) throw e;
+      j = await withLivePolling(bot, ddg, "Searching (cloud)", () => cloud("search", { query }));
+      R().set({ serverOnline: false });
+    }
     liveBrowser(bot, j.url, "Search results", false, j.screenshot, `${query} - Search`);
     const list = (j.results as { title: string; url: string; snippet: string }[]).map((x, i) => `${i + 1}. ${x.title}\n   ${x.url}\n   ${x.snippet}`).join("\n");
     return { text: list || "No results", screenshot: j.screenshot as string, url: j.url as string };

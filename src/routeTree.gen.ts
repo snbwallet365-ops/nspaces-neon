@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
+import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
 import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -30,6 +31,11 @@ const ApiCoarenaHealthRoute = ApiCoarenaHealthRouteImport.update({
   path: '/api/coarena/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiComputerActionRoute = ApiComputerActionRouteImport.update({
+  id: '/api/computer/$action',
+  path: '/api/computer/$action',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGoogleHealthRoute = ApiGoogleHealthRouteImport.update({
   id: '/api/google/health',
   path: '/api/google/health',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -70,6 +79,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/computer/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/computer/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   id:
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/computer/$action'
     | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -92,6 +104,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
+  ApiComputerActionRoute: typeof ApiComputerActionRoute
   ApiGoogleHealthRoute: typeof ApiGoogleHealthRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -119,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoarenaHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/computer/$action': {
+      id: '/api/computer/$action'
+      path: '/api/computer/$action'
+      fullPath: '/api/computer/$action'
+      preLoaderRoute: typeof ApiComputerActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/google/health': {
       id: '/api/google/health'
       path: '/api/google/health'
@@ -140,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
+  ApiComputerActionRoute: ApiComputerActionRoute,
   ApiGoogleHealthRoute: ApiGoogleHealthRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
