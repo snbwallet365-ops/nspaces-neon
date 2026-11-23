@@ -5,6 +5,7 @@ import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
+import { useAccount } from "@/lib/auth";
 
 export type Section = "agents" | "cases" | "skills" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
@@ -46,6 +47,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   const bots = useStore((s) => s.bots);
   const docs = useStore((s) => s.docs.length);
   const settings = useStore((s) => s.settings);
+  const { user } = useAccount();
   const setSettings = useStore((s) => s.setSettings);
   const live = useRuntime((s) => s.live);
   const online = useRuntime((s) => s.serverOnline);
@@ -61,7 +63,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   const runningFlows = Object.values(flowRuns).filter((f) => f.running).length;
   const badge = (id: Section) => id === "brain" ? docs : id === "automations" ? runningFlows : 0;
   const working = bots.filter((b) => (live[b.id] && b.status !== "waiting") || b.status === "working").length;
-  const name = settings.userName?.trim() || "You";
+  const name = user?.email || settings.userName?.trim() || "You";
 
   const BotRow = (b: Bot, i: number) => {
     const status = live[b.id] && b.status !== "waiting" ? "working" : b.status;

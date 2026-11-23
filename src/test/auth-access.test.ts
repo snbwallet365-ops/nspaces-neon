@@ -8,7 +8,7 @@ import { Route } from "@/routes/_authenticated/route";
 async function checkAccess() {
   const guard = Route.options.beforeLoad;
   if (typeof guard !== "function") throw new Error("Missing access guard");
-  return guard({} as Parameters<typeof guard>[0]);
+  return guard({} as NonNullable<Parameters<typeof guard>[0]>);
 }
 
 describe("Email password workspace access", () => {

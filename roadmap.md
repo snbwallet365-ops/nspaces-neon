@@ -14,6 +14,10 @@
 
 ## Next
 
+- [x] Open sign-in first on phones and desktop while preserving the existing workspace design
+- [ ] Verify the supplied account can sign in (blocked: credentials were rejected by Cloud Auth)
+- [ ] Provide the final sign-in review and usage guidance in Bengali
+
 - [x] Remove starting and follow-up suggestions from every agent chat
 - [x] Remove the empty-chat API key prompt while keeping Connections available
 - [ ] Email notification when an agent finishes a task (needs owner email decision)
