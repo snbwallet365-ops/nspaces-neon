@@ -21,6 +21,11 @@ import { COARENA_MODEL_ENDPOINT } from "./coarena";
  *   2. the project `.env` file (dev server / simple deploys)
  *   3. legacy VITE_COARENA_API_KEY builds
  */
+async function readPool(): Promise<string[]> {
+  const { candidates } = await import("./keyPool");
+  return candidates().map((c) => c.key);
+}
+
 async function readServerKey(): Promise<string> {
   const env = (typeof process !== "undefined" && process.env) || {};
   const fromEnv = String(env.COARENA_API_KEY || "").trim();
@@ -44,7 +49,8 @@ async function readServerKey(): Promise<string> {
 /** Returns the workspace key without ever exposing it through the JS bundle. */
 export const getCoarenaKey = createServerFn({ method: "GET" }).handler(async () => {
   const key = await readServerKey();
-  return { key, configured: !!key };
+  const pool = await readPool().catch(() => []);
+  return { key, configured: !!key, poolSize: pool.length };
 });
 
 /** Cheap check: is a workspace key available at all? (no network call) */

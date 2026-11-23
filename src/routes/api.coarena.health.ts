@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { poolStatus } from '@/grok/lib/keyPool'
 
 /**
  * Reports whether the server holds a Coarena key, without ever returning it.
@@ -8,13 +9,15 @@ export const Route = createFileRoute('/api/coarena/health')({
   server: {
     handlers: {
       GET: async () => {
-        const key = String(process.env['COARENA_API_KEY'] || process.env['VITE_COARENA_API_KEY'] || '').trim()
+        const pool = poolStatus()
         const model = String(process.env['COARENA_MODEL'] || process.env['VITE_COARENA_MODEL'] || '').trim()
         return Response.json(
           {
             ok: true,
-            keyConfigured: key.length > 0,
-            keyPrefix: key ? `${key.slice(0, 4)}…` : null,
+            keyConfigured: pool.length > 0,
+            poolSize: pool.length,
+            available: pool.filter((p) => p.available).length,
+            pool,
             model: model || null,
             baseUrl: 'https://coarena.ai/api/v1',
           },

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { candidates, poolSize, withKey } from '@/grok/lib/keyPool'
 
 /**
  * Streaming proxy for chat completions.
@@ -9,10 +10,9 @@ export const Route = createFileRoute('/api/coarena/chat')({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const key = String(process.env['COARENA_API_KEY'] || process.env['VITE_COARENA_API_KEY'] || '').trim()
-        if (!key) {
+        if (!poolSize()) {
           return Response.json(
-            { error: 'COARENA_API_KEY is not configured on the server. Add it in Lovable secrets or the Vercel dashboard.' },
+            { error: 'No Coarena key is configured on the server. Add COARENA_API_KEY in Lovable secrets or the Vercel dashboard.' },
             { status: 503 }
           )
         }
@@ -25,27 +25,28 @@ export const Route = createFileRoute('/api/coarena/chat')({
         const messages = Array.isArray(body?.messages) ? body.messages : []
         if (!messages.length) return Response.json({ error: 'messages is required' }, { status: 400 })
 
-        const upstream = await fetch('https://coarena.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${key}`,
-          },
-          body: JSON.stringify({
-            model: body.model || process.env['COARENA_MODEL'] || 'coarena-1',
-            messages,
-            stream: body.stream !== false,
-            temperature: typeof body.temperature === 'number' ? body.temperature : 0.6,
-          }),
-        })
+        const attempt = await withKey(
+          (key) =>
+            fetch('https://coarena.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+              body: JSON.stringify({
+                model: body.model || process.env['COARENA_MODEL'] || 'deepseek-v4-1-flash-1017',
+                messages,
+                stream: body.stream !== false,
+                temperature: typeof body.temperature === 'number' ? body.temperature : 0.6,
+              }),
+            }),
+          async (res) => res
+        )
 
-        if (!upstream.ok || !upstream.body) {
-          const text = await upstream.text().catch(() => '')
+        if (!attempt.ok || !attempt.value) {
           return Response.json(
-            { error: text.slice(0, 300) || `Upstream error ${upstream.status}` },
-            { status: upstream.status === 401 ? 401 : 502 }
+            { error: attempt.error || `Upstream error ${attempt.status}`, keysTried: attempt.tried },
+            { status: attempt.status === 401 ? 401 : 502 }
           )
         }
+        const upstream = attempt.value
 
         return new Response(upstream.body, {
           status: 200,
@@ -53,6 +54,7 @@ export const Route = createFileRoute('/api/coarena/chat')({
             'content-type': upstream.headers.get('content-type') || 'text/event-stream; charset=utf-8',
             'cache-control': 'no-store, no-transform',
             'x-accel-buffering': 'no',
+            'x-key-slot': String(attempt.slot ?? 1),
           },
         })
       },
