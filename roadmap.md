@@ -14,6 +14,8 @@
 
 ## Next
 
+- [x] Remove starting and follow-up suggestions from every agent chat
+- [x] Remove the empty-chat API key prompt while keeping Connections available
 - [ ] Email notification when an agent finishes a task (needs owner email decision)
 - [ ] Google Workspace connectors (Gmail, Drive, Calendar) in Connections
 - [ ] Voice calls with agents (WebRTC / Twilio)

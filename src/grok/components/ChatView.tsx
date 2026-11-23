@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, Sparkles } from "lucide-react";
+import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
 import { runBot, stopBot } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey } from "../lib/providers";
@@ -9,26 +9,6 @@ import BotAvatar, { StatusDot } from "./BotAvatar";
 import MessageItem from "./MessageItem";
 import { Sheet, MenuButton } from "./ui";
 import { cn } from "../utils/cn";
-
-const SUGGEST_EN: Record<string, string[]> = {
-  coarena: ["Build a UK visitor visa document checklist for a Bangladeshi applicant", "My Schengen visa was refused — analyse the reasons and plan a reapplication", "Prepare me for a US B1/B2 embassy interview with 10 likely questions", "Create a Canada visitor visa cover letter as a PDF"],
-  browser: ["Go to news.ycombinator.com and list the top 5 stories", "Search for the best rated laptop under $1000 in 2026", "Open github.com/trending and summarise the top repos", "Find the official Schengen visa fee today"],
-  portal: ["Check the status of my UK visa application on the visa portal and summarise it", "Verify the document checklist for a Schengen appointment on the VFS portal", "Open the visa portal, pause at the terms page, then prepare a PDF status report", "Confirm what is still missing for my US B1/B2 DS-160 before submission"],
-  visa: ["My UK visit visa was refused under V4.2(a) and (c). What should I do?", "Analyse my US B1/B2 214(b) refusal and build a reapplication plan", "Schengen tourist visa checklist for a self-employed applicant", "Write a cover letter for a Canada visitor visa reapplication"],
-  legal: ["Draft a mutual NDA between two companies", "Create a freelance service agreement with milestones", "Write a sponsorship invitation letter for a visitor visa", "Generate an affidavit of support template"],
-  pdf: ["Create a professional CV PDF for a senior React developer", "Make an invoice PDF for 3 web design services", "Generate a 7-day Japan travel itinerary as PDF", "Produce a project proposal PDF for a mobile app"],
-  base44: ["Build a habit tracker app with streaks", "Create a CRM for small business with contacts and deals", "Make an expense splitter app for trips", "Build a Kanban task board with drag and drop"],
-  default: ["What visa services can you help my agency with?", "Search the web for today's top headlines", "Summarise a topic in 5 bullets", "Create a PDF report about renewable energy"],
-};
-const SUGGEST_BN: Record<string, string[]> = {
-  coarena: ["আমার এই সপ্তাহের কাজের পরিকল্পনা করে শীর্ষ ৫টি অগ্রাধিকার দাও", "আজকের এআই এজেন্ট খবর খুঁজে সূত্রসহ সারাংশ দাও", "ভিসা এক্সপার্টকে জিজ্ঞেস করো UK ভিজিট ভিসায় কী কী কাগজ লাগে", "মনে রাখো: আমি সংক্ষিপ্ত বুলেট পয়েন্টে উত্তর পছন্দ করি"],
-  browser: ["news.ycombinator.com এ গিয়ে শীর্ষ ৫টি খবর বলো", "২০২৬ সালে $১০০০ এর নিচে সেরা ল্যাপটপ খুঁজে দাও", "github.com/trending খুলে শীর্ষ রিপোগুলোর সারাংশ দাও", "আজকের শেনজেন ভিসা ফি অফিসিয়াল সূত্র থেকে খুঁজে দাও"],
-  visa: ["আমার UK ভিজিট ভিসা V4.2(a) ও (c) কারণে রিজেক্ট হয়েছে, এখন কী করব?", "আমার US B1/B2 ভিসা 214(b) তে রিফিউজ হয়েছে — পুনরায় আবেদনের পূর্ণ পরিকল্পনা দাও", "সেলফ-এমপ্লয়েড আবেদনকারীর জন্য শেনজেন ট্যুরিস্ট ভিসার চেকলিস্ট", "কানাডা ভিজিটর ভিসা পুনঃআবেদনের কভার লেটার লিখে দাও"],
-  legal: ["দুই কোম্পানির মধ্যে একটি মিউচুয়াল NDA তৈরি করো", "মাইলস্টোনসহ ফ্রিল্যান্স সার্ভিস চুক্তি তৈরি করো", "ভিজিট ভিসার জন্য স্পনসরশিপ ইনভাইটেশন লেটার লেখো", "অ্যাফিডেভিট অফ সাপোর্ট টেমপ্লেট বানাও"],
-  pdf: ["সিনিয়র React ডেভেলপারের জন্য প্রফেশনাল CV PDF বানাও", "৩টি ওয়েব ডিজাইন সার্ভিসের ইনভয়েস PDF বানাও", "৭ দিনের জাপান ভ্রমণ পরিকল্পনা PDF আকারে দাও", "একটি মোবাইল অ্যাপের প্রজেক্ট প্রপোজাল PDF বানাও"],
-  base44: ["স্ট্রিকসহ একটি হ্যাবিট ট্র্যাকার অ্যাপ বানাও", "ছোট ব্যবসার জন্য কন্টাক্ট ও ডিলসহ CRM বানাও", "ট্রিপের খরচ ভাগ করার অ্যাপ বানাও", "ড্র্যাগ-এন্ড-ড্রপ কানবান বোর্ড বানাও"],
-  default: ["তুমি আমার জন্য কী কী করতে পারো?", "আজকের প্রধান খবরগুলো ওয়েবে খুঁজে দাও", "যেকোনো বিষয় ৫টি পয়েন্টে বুঝিয়ে দাও", "নবায়নযোগ্য শক্তি নিয়ে একটি PDF রিপোর্ট বানাও"],
-};
 
 export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string; onEdit: () => void; onOpenKeys: () => void }) {
   const bot = useStore((s) => s.bots.find((b) => b.id === botId));
@@ -104,21 +84,6 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
     recRef.current = r; r.start(); setListening(true);
   };
 
-  const S = lang === "bn" ? SUGGEST_BN : SUGGEST_EN;
-  const sugg = S[bot.id] ?? S[bot.knowledge ?? ""] ?? S.default;
-  const lastMsg = thread[thread.length - 1];
-  const followUps = lastMsg && lastMsg.role === "assistant" && !busy && !lastMsg.error && lastMsg.content
-    ? (() => {
-        const t = lastMsg.content.toLowerCase();
-        const out: string[] = [];
-        if (/checklist|document/.test(t)) out.push("Turn this checklist into a PDF");
-        if (/refus|reject|214\(b\)|v4\.2/.test(t)) out.push("Write the reapplication cover letter");
-        if (/interview/.test(t)) out.push("Give me model answers for these questions");
-        if (/letter|draft/.test(t)) out.push("Make it more formal and export as PDF");
-        out.push("Summarise this in 5 bullet points", "What should I do next?");
-        return out.slice(0, 2);
-      })()
-    : [];
   const deviceW = { phone: 390, tablet: 820, desktop: "100%" }[device];
 
   return (
@@ -157,27 +122,12 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               <div className="mt-5 text-[28px] font-bold tracking-tight">{bot.name}</div>
               <div className="mt-1 max-w-sm text-[15px] text-label2">{bot.title} · {PROVIDERS[bot.provider].label}{bot.agentId ? " Agent" : ""}</div>
               {!bot.agentId && <div className="mt-0.5 text-[12.5px] text-label3">{bot.model}</div>}
-              {!hasKey && <button onClick={onOpenKeys} className="press mt-4 rounded-full bg-[#ff9500]/15 px-4 py-2 text-[14px] font-semibold text-[#ff9500]">Add {PROVIDERS[bot.provider].label} API key to start →</button>}
-              <div className="mt-8 grid w-full max-w-[640px] grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {sugg.map((s, i) => (
-                  <button key={s} onClick={() => send(s)} style={{ animationDelay: `${i * 60}ms` }} className="fade-up press lg-pill flex items-start gap-2 rounded-[18px] px-4 py-3 text-left text-[14.5px] leading-snug hover:-translate-y-0.5">
-                    <Sparkles size={15} className="mt-0.5 shrink-0 text-[#007aff]" />{s}
-                  </button>
-                ))}
-              </div>
+
             </div>
           ) : (
             <div className="space-y-6">
               {thread.map((m) => <MessageItem key={m.id} m={m} bot={bot} live={liveId === m.id} onPreview={setPreview} onOpenKeys={onOpenKeys} onRetry={retry} onToast={showToast} />)}
-              {followUps.length > 0 && (
-                <div className="fade-up flex flex-wrap gap-2 pl-1">
-                  {followUps.map((f) => (
-                    <button key={f} onClick={() => send(f)} className="press lg-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13.5px] font-medium hover:-translate-y-0.5">
-                      <Sparkles size={13} className="text-[#007aff]" />{f}
-                    </button>
-                  ))}
-                </div>
-              )}
+
             </div>
           )}
         </div>
