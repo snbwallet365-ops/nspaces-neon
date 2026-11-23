@@ -1,13 +1,14 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown } from "lucide-react";
+import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 
-export type Section = "agents" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "agents" | "cases" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
+  { id: "cases", label: "Visa Cases", icon: FileText, color: "#0a84ff" },
   { id: "browser", label: "Computer & Browser", icon: Globe, color: "#007aff" },
   { id: "brain", label: "Brain", icon: Brain, color: "#ff2d55" },
   { id: "automations", label: "Automations", icon: Workflow, color: "#af52de" },

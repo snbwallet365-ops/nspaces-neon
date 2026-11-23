@@ -100,3 +100,18 @@ in place.
 ## Tech
 
 TanStack Start · React 19 · Zustand (persisted) · Tailwind CSS v4 · jsPDF · Lucide.
+
+## Visa portal (applicant + admin)
+
+1. Run `supabase/migrations/20261123000000_visa_portal.sql` in the Supabase SQL editor.
+   It creates profiles, user_roles, cases, case_documents, agent_events, RLS policies,
+   the `case-docs` private bucket, and a trigger that makes the first signup an admin.
+2. Set the server secrets (Lovable → Secrets, or Vercel → Environment):
+   `COARENA_API_KEY`, optional `COARENA_MODEL`.
+3. `/api/coarena/health` reports whether the server holds a key (never the key itself).
+   `/api/coarena/chat` streams completions so replies appear token by token.
+4. Open *Visa Cases* in the sidebar. Signed in, cases and documents live in Supabase;
+   signed out, they fall back to this device and the header says "this device".
+
+Applicants only ever see their own rows. The first account is admin and gets the
+"All applicants" toggle plus internal notes.
