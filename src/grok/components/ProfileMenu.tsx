@@ -5,12 +5,15 @@ import { Moon, Sun, Monitor, Smartphone, Settings, Plug, LifeBuoy, Keyboard, Log
 import { useStore, useRuntime } from "../lib/store";
 import { prettyModel } from "../lib/coarena";
 import { cn } from "../utils/cn";
+import { useAccount } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 
 type Section = "agents" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
 
 /** Google-Workspace-style account card: profile → everything about you, one tap away. */
 export default function ProfileMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (s: Section) => void }) {
   const settings = useStore((s) => s.settings);
+  const { user, signOut } = useAccount();
   const setSettings = useStore((s) => s.setSettings);
   const models = useRuntime((s) => s.models);
   const toast = useRuntime((s) => s.showToast);
@@ -20,7 +23,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const connected = !!settings.keys.coarena;
   const dark = settings.theme === "dark";
-  const name = settings.userName?.trim() || "You";
+  const name = user?.email || settings.userName?.trim() || "You";
   const initial = name.trim()[0]?.toUpperCase() ?? "C";
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
               style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>{initial}</div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[19px] font-bold tracking-tight">{name}</div>
-              <div className="truncate text-[13px] text-label2">Coarena workspace · local</div>
+              <div className="truncate text-[13px] text-label2">{user ? "Signed in · Coarena workspace" : "Coarena workspace · local"}</div>
             </div>
             <button onClick={onClose} className="press flex h-8 w-8 items-center justify-center rounded-full bg-fill text-label2">✕</button>
           </div>
@@ -103,8 +106,8 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
         <div className="flex items-center gap-2 px-5 pb-4">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0a84ff]/12 text-[#0a84ff]"><Sparkles size={12} /></span>
           <span className="flex-1 text-[11.5px] text-label3">Coarena · v1.0 · Free model API</span>
-          <button onClick={() => { if (confirm("Sign out and clear every agent, chat and key on this device?")) { useStore.getState().resetAll(); toast("Signed out — workspace reset"); onClose(); } }}
-            className="press flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold text-[#ff3b30]"><LogOut size={13} /> Sign out</button>
+          <Button variant="ghost" onClick={async () => { try { await signOut(); onClose(); } catch { toast("Could not sign out. Please try again."); } }}
+            className="press flex h-auto items-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold text-label2 hover:bg-fill"><LogOut size={13} /> Sign out</Button>
         </div>
       </div>
     </div>,

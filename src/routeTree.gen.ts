@@ -9,17 +9,28 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
 import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiCoarenaChatRoute = ApiCoarenaChatRouteImport.update({
   id: '/api/coarena/chat',
@@ -49,7 +60,8 @@ const LovableEmailTransactionalPreviewRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
@@ -57,7 +69,8 @@ export interface FileRoutesByFullPath {
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
@@ -66,7 +79,9 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
@@ -77,6 +92,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
@@ -84,6 +100,7 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
@@ -92,7 +109,9 @@ export interface FileRouteTypes {
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
-    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
@@ -101,7 +120,8 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
   ApiComputerActionRoute: typeof ApiComputerActionRoute
@@ -111,12 +131,26 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/coarena/chat': {
       id: '/api/coarena/chat'
@@ -156,8 +190,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
   ApiComputerActionRoute: ApiComputerActionRoute,

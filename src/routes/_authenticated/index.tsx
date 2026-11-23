@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect } from "react";
 
 const App = lazy(() => import("@/grok/App"));
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Nspaces — AI Agent Workspace" },

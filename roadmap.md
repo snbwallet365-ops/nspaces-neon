@@ -19,6 +19,7 @@
 - [ ] Email notification when an agent finishes a task (needs owner email decision)
 - [ ] Google Workspace connectors (Gmail, Drive, Calendar) in Connections
 - [ ] Voice calls with agents (WebRTC / Twilio)
-- [ ] Multi-user sign-in roles and shared workspaces
+- [x] Email/password sign-in and authenticated workspace access without role-based connections
+- [ ] Shared applicant workspaces (not part of simple sign-in)
 - [ ] Visa applicant dashboard + password lock
 - [ ] Server-side key proxy so production deployments never ship the API key
