@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { skillsPrompt } from "./skills";
 import { useStore, useRuntime, KNOWLEDGE, TOOL_INFO, uid, type Bot, type Step, type ToolName } from "./store";
 import { streamChat, type ChatMsg } from "./providers";
 import { makePdf, downloadUrl } from "./pdf";
@@ -217,6 +218,8 @@ const TOOL_SPECS: Record<ToolName, string> = {
 function buildSystem(bot: Bot, query: string) {
   const s = S();
   const parts = [bot.system];
+  // agents know which skills and MCP starters this workspace offers
+  try { parts.push(skillsPrompt()); } catch { /* registry is optional */ }
   if (bot.knowledge && KNOWLEDGE[bot.knowledge]) parts.push(KNOWLEDGE[bot.knowledge]);
   const mem = retrieve(query, bot.id);
   if (mem.length) parts.push("## Relevant memory from the Brain\n" + mem.map((d) => `### ${d.title}\n${d.content.slice(0, 1800)}`).join("\n\n"));
