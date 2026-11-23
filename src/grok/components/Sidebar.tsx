@@ -23,7 +23,7 @@ const ago = (t: number) => { const s = (Date.now() - t) / 1000; if (s < 60) retu
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <div className="logo-shine relative flex shrink-0 items-center justify-center font-black text-white" style={{ width: size, height: size, borderRadius: size * 0.3, background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>
-      <span style={{ fontSize: size * 0.56, letterSpacing: "-0.05em" }}>C</span>
+      <span style={{ fontSize: size * 0.54, letterSpacing: "-0.06em" }}>N</span>
     </div>
   );
 }
@@ -103,7 +103,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
         {!c && (
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-[17px] font-bold tracking-tight">Coarena</span>
+              <span className="truncate text-[17.5px] font-extrabold tracking-[-0.045em] brand-word">Nspaces</span>
               <span className="rounded-full bg-[#0a84ff]/12 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-[#0a84ff]">Free</span>
             </div>
             <div className="truncate text-[11.5px] text-label2">AI agent workspace</div>

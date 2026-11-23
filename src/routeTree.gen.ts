@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
+import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const ApiCoarenaHealthRoute = ApiCoarenaHealthRouteImport.update({
   path: '/api/coarena/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGoogleHealthRoute = ApiGoogleHealthRouteImport.update({
+  id: '/api/google/health',
+  path: '/api/google/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -40,12 +46,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -53,6 +61,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
+  '/api/google/health': typeof ApiGoogleHealthRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -61,18 +70,21 @@ export interface FileRouteTypes {
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/google/health'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
+    | '/api/google/health'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -80,6 +92,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
+  ApiGoogleHealthRoute: typeof ApiGoogleHealthRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -106,6 +119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoarenaHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/google/health': {
+      id: '/api/google/health'
+      path: '/api/google/health'
+      fullPath: '/api/google/health'
+      preLoaderRoute: typeof ApiGoogleHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -120,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
+  ApiGoogleHealthRoute: ApiGoogleHealthRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

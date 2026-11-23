@@ -83,16 +83,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // Zoom is locked on purpose: the workspace is a fixed, app-like layout with
       // safe-area aware bars, so pinch-zoom would only shift controls.
       { name: "viewport", content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" },
-      { title: "Coarena — AI Agent Workspace" },
-      { name: "description", content: "A real AI agent workspace. Chat with agents that browse the web, build PDFs, run automations and remember what matters — powered by the Coarena Free Model API." },
+      { title: "Nspaces — AI Agent Workspace" },
+      { name: "description", content: "Nspaces — a real AI agent workspace. Chat with agents that browse the web, build PDFs, run automations and remember what matters — powered by the Coarena Free Model API." },
       { name: "theme-color", content: "#eef1f8" },
       { name: "color-scheme", content: "light dark" },
       { name: "format-detection", content: "telephone=no" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Coarena" },
-      { name: "application-name", content: "Coarena" },
+      { name: "apple-mobile-web-app-title", content: "Nspaces" },
+      { name: "application-name", content: "Nspaces" },
     ],
     links: [
       {

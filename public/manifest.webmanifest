@@ -1,7 +1,7 @@
 {
-  "name": "Coarena — AI Agent Workspace",
-  "short_name": "Coarena",
-  "description": "A real AI agent workspace: chat with agents that browse the web, build documents, run automations and remember what matters. Powered by the Coarena Free Model API.",
+  "name": "Nspaces — AI Agent Workspace",
+  "short_name": "Nspaces",
+  "description": "Nspaces — a real AI agent workspace: chat with agents that browse the web, build documents, run automations and remember what matters. Powered by the Coarena Free Model API.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

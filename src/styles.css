@@ -230,3 +230,14 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .md th, .md td { border: .5px solid var(--sep); padding: 6px 10px; text-align: left; }
 .md th { background: var(--fill); font-weight: 600; }
 .md hr { border: none; border-top: .5px solid var(--sep); margin: 1em 0; }
+
+/* ---------- brand wordmark (typographic lockup) ---------- */
+.brand-word {
+  background: linear-gradient(96deg, var(--label) 0%, var(--label) 46%, #5e5ce6 78%, #bf5af2 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  font-feature-settings: "ss01" on, "cv01" on;
+}
+.dark .brand-word {
+  background: linear-gradient(96deg, #fff 0%, #fff 46%, #8f8dff 78%, #d59bff 100%);
+  -webkit-background-clip: text; background-clip: text;
+}

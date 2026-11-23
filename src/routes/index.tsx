@@ -6,9 +6,9 @@ const App = lazy(() => import("@/grok/App"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Coarena — AI Agent Workspace" },
-      { name: "description", content: "A real AI agent workspace — browser agents, visa & legal experts, PDF generation, automations and long-term memory. Powered by the Coarena Free Model API." },
-      { property: "og:title", content: "Coarena — AI Agent Workspace" },
+      { title: "Nspaces — AI Agent Workspace" },
+      { name: "description", content: "Nspaces — a real AI agent workspace: browser agents, visa & legal experts, PDF generation, automations and long-term memory. Powered by the Coarena Free Model API." },
+      { property: "og:title", content: "Nspaces — AI Agent Workspace" },
       { property: "og:description", content: "A real AI agent workspace for browsing, documents, automations and memory." },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Coarena" },
