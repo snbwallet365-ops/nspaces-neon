@@ -7,6 +7,10 @@ import {
 } from "../lib/cases";
 import { useRuntime } from "../lib/store";
 import { cn } from "../utils/cn";
+import { assessAustralia } from "../lib/visa/eligibility";
+import { moduleFor, evidencePlan } from "../lib/visa/knowledge";
+import { coverSheet, documentIndex, qualityControl, qcReportMarkdown } from "../lib/visa/pdfDocs";
+import { makePdf } from "../lib/pdf";
 
 export default function CasesView() {
   const toast = useRuntime((s) => s.showToast);
@@ -21,7 +25,7 @@ export default function CasesView() {
   const [busy, setBusy] = useState("");
   const [stats, setStats] = useState<any>(null);
   const [statsSource, setStatsSource] = useState("device");
-  const [form, setForm] = useState({ title: "", country: COUNTRIES[0], visa_type: VISA_TYPES[0], description: "" });
+  const [form, setForm] = useState({ title: "", country: COUNTRIES[0], visa_type: VISA_TYPES[0], description: "", passport: "Bangladesh" });
 
   const refresh = async (all = showAll) => {
     setLoading(true);
@@ -49,7 +53,7 @@ export default function CasesView() {
     setBusy("create");
     try {
       const created = await createCase(form);
-      setForm({ title: "", country: COUNTRIES[0], visa_type: VISA_TYPES[0], description: "" });
+      setForm({ title: "", country: COUNTRIES[0], visa_type: VISA_TYPES[0], description: "", passport: "Bangladesh" });
       setCreating(false);
       await refresh();
       toast("Case created");
@@ -181,6 +185,9 @@ export default function CasesView() {
             <select value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className="input mb-2 w-full">
               {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
+            <select value={form.passport} onChange={(e) => setForm({ ...form, passport: e.target.value })} className="input mb-2 w-full" aria-label="Passport nationality">
+              {["Bangladesh", "Netherlands", "United States", "Other"].map((c) => <option key={c} value={c}>{c} passport</option>)}
+            </select>
             <select value={form.visa_type} onChange={(e) => setForm({ ...form, visa_type: e.target.value })} className="input mb-2 w-full">
               {VISA_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
@@ -208,6 +215,43 @@ export default function CasesView() {
                   {STATUS_LABEL[s]}
                 </button>
               ))}
+            </div>
+
+            {open.country === "Australia" && (() => {
+              const r = assessAustralia(open.applicant || "Bangladesh");
+              return (
+                <div className="mt-4 rounded-[12px] bg-grouped p-3">
+                  <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold"><ShieldCheck size={14} className="text-[#0a84ff]" /> Assessed route</div>
+                  <div className="text-[13px] font-semibold">{r.visaName}</div>
+                  <div className="mt-0.5 text-[11.5px] text-label2">{r.channel}</div>
+                  <div className="mt-1.5 text-[11px] leading-relaxed text-label3">{r.disclaimer}</div>
+                </div>
+              );
+            })()}
+
+            <div className="mt-4">
+              <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold"><FileText size={14} className="text-[#34c759]" /> Case file</div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => {
+                  const mod = moduleFor(open.country);
+                  if (!mod) return toast("No verified module for this country yet");
+                  const facts = { caseId: open.id, country: open.country, passport: open.applicant || "Bangladesh", purpose: "Tourism", supplied: docs.map((d) => d.name.toLowerCase()), state: "intake" as const, audit: [] };
+                  const draft = coverSheet(facts, open.country === "Australia" ? assessAustralia(facts.passport) : null, mod);
+                  const qc = qualityControl(draft.markdown, facts);
+                  if (!qc.pass) return toast("Quality control blocked this file: " + qc.issues.map((i) => i.code).join(", "));
+                  const pdf = makePdf(draft.title, draft.markdown + "\n\n" + qcReportMarkdown(qc, facts));
+                  window.open(pdf.url, "_blank");
+                }} className="press rounded-full bg-[#34c759]/12 px-3 py-1.5 text-[12px] font-semibold text-[#248a3d]">Generate case file PDF</button>
+                <button onClick={() => {
+                  const mod = moduleFor(open.country);
+                  if (!mod) return toast("No verified module for this country yet");
+                  const facts = { caseId: open.id, country: open.country, passport: open.applicant || "Bangladesh", purpose: "Tourism", supplied: docs.map((d) => d.name.toLowerCase()), state: "intake" as const, audit: [] };
+                  const idx = documentIndex(facts, mod);
+                  const pdf = makePdf(idx.title, idx.markdown);
+                  window.open(pdf.url, "_blank");
+                }} className="press rounded-full bg-fill px-3 py-1.5 text-[12px] font-semibold text-label2">Document index PDF</button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-label2">Drafts only, built from documents on file. Originals must come from the client or the issuing body. Nothing is submitted automatically.</p>
             </div>
 
             <div className="mt-4">
