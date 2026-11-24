@@ -50,8 +50,8 @@ export default function App() {
     const up = () => {
       const d = dragRef.current; if (!d) return;
       dragRef.current = null; setDrag(null);
-      if (d.open) { if (d.dx > 90) setRT({ drawer: false }); }
-      else if (d.dx > 60) setRT({ drawer: true });
+      if (d.open) { if (d.dx > 90) useRuntime.getState().set({ drawer: false }); }
+      else if (d.dx > 60) useRuntime.getState().set({ drawer: true });
     };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerup", up);
@@ -61,7 +61,7 @@ export default function App() {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, [setRT]);
+  }, []);
   const rightOpen = useRuntime((s) => s.rightOpen);
   const toast = useRuntime((s) => s.toast);
   const setRT = useRuntime((s) => s.set);
