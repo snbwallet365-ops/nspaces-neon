@@ -17,8 +17,10 @@ import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.healt
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
 import { Route as ApiDriveActionRouteImport } from './routes/api.drive.$action'
 import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
+import { Route as ApiVisaAssessRouteImport } from './routes/api.visa.assess'
 import { Route as ApiVisaOcrRouteImport } from './routes/api.visa.ocr'
 import { Route as ApiVisaSourcesRouteImport } from './routes/api.visa.sources'
+import { Route as ApiVisaStatusRouteImport } from './routes/api.visa.status'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -60,6 +62,11 @@ const ApiGoogleHealthRoute = ApiGoogleHealthRouteImport.update({
   path: '/api/google/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVisaAssessRoute = ApiVisaAssessRouteImport.update({
+  id: '/api/visa/assess',
+  path: '/api/visa/assess',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVisaOcrRoute = ApiVisaOcrRouteImport.update({
   id: '/api/visa/ocr',
   path: '/api/visa/ocr',
@@ -68,6 +75,11 @@ const ApiVisaOcrRoute = ApiVisaOcrRouteImport.update({
 const ApiVisaSourcesRoute = ApiVisaSourcesRouteImport.update({
   id: '/api/visa/sources',
   path: '/api/visa/sources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVisaStatusRoute = ApiVisaStatusRouteImport.update({
+  id: '/api/visa/status',
+  path: '/api/visa/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LovableEmailTransactionalPreviewRoute =
@@ -85,8 +97,10 @@ export interface FileRoutesByFullPath {
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
+  '/api/visa/assess': typeof ApiVisaAssessRoute
   '/api/visa/ocr': typeof ApiVisaOcrRoute
   '/api/visa/sources': typeof ApiVisaSourcesRoute
+  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -97,8 +111,10 @@ export interface FileRoutesByTo {
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
+  '/api/visa/assess': typeof ApiVisaAssessRoute
   '/api/visa/ocr': typeof ApiVisaOcrRoute
   '/api/visa/sources': typeof ApiVisaSourcesRoute
+  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -111,8 +127,10 @@ export interface FileRoutesById {
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
+  '/api/visa/assess': typeof ApiVisaAssessRoute
   '/api/visa/ocr': typeof ApiVisaOcrRoute
   '/api/visa/sources': typeof ApiVisaSourcesRoute
+  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -125,8 +143,10 @@ export interface FileRouteTypes {
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
+    | '/api/visa/assess'
     | '/api/visa/ocr'
     | '/api/visa/sources'
+    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -137,8 +157,10 @@ export interface FileRouteTypes {
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
+    | '/api/visa/assess'
     | '/api/visa/ocr'
     | '/api/visa/sources'
+    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -150,8 +172,10 @@ export interface FileRouteTypes {
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
+    | '/api/visa/assess'
     | '/api/visa/ocr'
     | '/api/visa/sources'
+    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -163,8 +187,10 @@ export interface RootRouteChildren {
   ApiComputerActionRoute: typeof ApiComputerActionRoute
   ApiDriveActionRoute: typeof ApiDriveActionRoute
   ApiGoogleHealthRoute: typeof ApiGoogleHealthRoute
+  ApiVisaAssessRoute: typeof ApiVisaAssessRoute
   ApiVisaOcrRoute: typeof ApiVisaOcrRoute
   ApiVisaSourcesRoute: typeof ApiVisaSourcesRoute
+  ApiVisaStatusRoute: typeof ApiVisaStatusRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -226,6 +252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGoogleHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/visa/assess': {
+      id: '/api/visa/assess'
+      path: '/api/visa/assess'
+      fullPath: '/api/visa/assess'
+      preLoaderRoute: typeof ApiVisaAssessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/visa/ocr': {
       id: '/api/visa/ocr'
       path: '/api/visa/ocr'
@@ -238,6 +271,13 @@ declare module '@tanstack/react-router' {
       path: '/api/visa/sources'
       fullPath: '/api/visa/sources'
       preLoaderRoute: typeof ApiVisaSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/visa/status': {
+      id: '/api/visa/status'
+      path: '/api/visa/status'
+      fullPath: '/api/visa/status'
+      preLoaderRoute: typeof ApiVisaStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/transactional/preview': {
@@ -269,8 +309,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiComputerActionRoute: ApiComputerActionRoute,
   ApiDriveActionRoute: ApiDriveActionRoute,
   ApiGoogleHealthRoute: ApiGoogleHealthRoute,
+  ApiVisaAssessRoute: ApiVisaAssessRoute,
   ApiVisaOcrRoute: ApiVisaOcrRoute,
   ApiVisaSourcesRoute: ApiVisaSourcesRoute,
+  ApiVisaStatusRoute: ApiVisaStatusRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
