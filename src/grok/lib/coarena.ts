@@ -22,6 +22,18 @@ export const COARENA_DEFAULT_MODEL: string = (
 /** Shown until the live model list has been fetched from /v1/models. */
 export const COARENA_FALLBACK_MODELS: string[] = [COARENA_DEFAULT_MODEL];
 
+/**
+ * Models a free Coarena account can actually use. Anything else answers
+ * `insufficient_quota`, so the picker shows these first and tags the rest.
+ */
+export const COARENA_FREE_MODELS: string[] = [
+  "gpt-6-luna",
+  "gemini-3-8-flash",
+  "deepseek-v4-1-flash-1017",
+];
+
+export const isFreeModel = (id: string): boolean => COARENA_FREE_MODELS.includes(id);
+
 /** Human-friendly short label for a model id (used in tight UI spaces). */
 export function prettyModel(model: string | undefined | null): string {
   const m = (model ?? "").trim();

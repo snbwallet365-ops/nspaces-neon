@@ -4,7 +4,7 @@ import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronD
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
 import { runBot, stopBot } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey } from "../lib/providers";
-import { prettyModel } from "../lib/coarena";
+import { isFreeModel, prettyModel } from "../lib/coarena";
 import BotAvatar, { StatusDot } from "./BotAvatar";
 import MessageItem from "./MessageItem";
 import { Sheet, MenuButton } from "./ui";
@@ -186,7 +186,10 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       <Sheet open={modelOpen} onClose={() => setModelOpen(false)} title="Model">
         <div className="p-4">
           {(Object.keys(PROVIDERS) as Provider[]).map((p) => {
-            const list = p === "coarena" ? (models.length ? models : PROVIDERS[p].models) : PROVIDERS[p].models;
+            const raw = p === "coarena" ? (models.length ? models : PROVIDERS[p].models) : PROVIDERS[p].models;
+            const list = p === "coarena"
+              ? [...raw].sort((a, b) => Number(isFreeModel(b)) - Number(isFreeModel(a)))
+              : raw;
             return (
               <div key={p} className="mb-4">
                 <div className="mb-1.5 flex items-center gap-2 px-2 text-[13px] uppercase text-label2">
@@ -204,7 +207,14 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
                 <div className="overflow-hidden rounded-[14px] bg-surface">
                   {list.map((m) => (
                     <button key={m} onClick={() => { updateBot(botId, { provider: p, model: m }); setModelOpen(false); }} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] shadow-[inset_0_-0.5px_0_var(--sep)] last:shadow-none active:bg-fill">
-                      <span className="truncate">{m}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate">{m}</span>
+                        {p === "coarena" && (
+                          <span className={`shrink-0 rounded-full px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide ${isFreeModel(m) ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-[#ff9500]/15 text-[#a35f00]"}`}>
+                            {isFreeModel(m) ? "free" : "paid"}
+                          </span>
+                        )}
+                      </span>
                       {bot.provider === p && bot.model === m && <span className="shrink-0 text-[#007aff]">✓</span>}
                     </button>
                   ))}
