@@ -1,4 +1,5 @@
 // @ts-nocheck
+import AccessControl from "./AccessControl";
 import { useEffect, useState } from "react";
 import { Globe, Play, Plus, Clock, ExternalLink, Server, CheckCircle2, XCircle, Loader2, Copy, MessageCircle, KeyRound, Download, Upload, Bell, ShieldCheck, Gauge, Thermometer, User, Smartphone, RotateCcw, Eye, EyeOff, Terminal, Sparkles, RefreshCw, Zap, Check, ThumbsUp, ThumbsDown, PanelRightOpen } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider, type Routine } from "../lib/store";
@@ -538,7 +539,9 @@ export function SettingsView() {
           <Field label="Your name"><input value={settings.userName} onChange={(e) => set({ userName: e.target.value })} className={inputCls} /></Field>
         </Group>
 
-        <Group header="Coarena Free Model API" footer="One key powers every agent. Models load live from /v1/models; you can override the model per agent from the chat header.">
+        <Group header="Access control" footer="Super Admin only: eye toggles decide which areas each seat sees, live across tabs."><AccessControl /></Group>
+
+      <Group header="Coarena Free Model API" footer="One key powers every agent. Models load live from /v1/models; you can override the model per agent from the chat header.">
           <Row icon={<KeyRound size={17} />} iconBg="#0a84ff" title={settings.keys.coarena ? "API key connected" : "Workspace key active"} subtitle={settings.keys.coarena ? `${settings.keys.coarena.slice(0, 6)}…${settings.keys.coarena.slice(-4)} · one key for all agents` : "COARENA_API_KEY on the server · nothing stored in the app"}
             right={<a href="#/connections" onClick={(e) => { e.preventDefault(); useRuntime.getState().set({ drawer: false }); window.dispatchEvent(new CustomEvent("coarena:navigate", { detail: "connections" })); }} className="rounded-full bg-[#007aff] px-3 py-1.5 text-[13px] font-semibold text-white">Manage</a>} />
           <Row icon={<Sparkles size={17} />} iconBg="#5e5ce6" title="Model catalogue" subtitle={`${models.length} model${models.length === 1 ? "" : "s"} available · ${models[0] ?? "—"}`}

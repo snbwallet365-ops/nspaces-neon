@@ -8,6 +8,8 @@ import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
 export type Section = "agents" | "cases" | "skills" | "drive" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
+import { canSee, currentSeat } from "../lib/rbac";
+
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
   { id: "cases", label: "Visa Cases", icon: FileText, color: "#0a84ff" },
   { id: "skills", label: "Skills", icon: Boxes, color: "#af52de" },
@@ -149,7 +151,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {/* Navigation */}
         <div className={cn("mb-1 space-y-0.5", c && "flex flex-col items-center")}>
-          {NAV.map((n, i) => {
+          {NAV.filter((n) => canSee(currentSeat()?.email, n.id as any)).map((n, i) => {
             const active = section === n.id; const bd = badge(n.id);
             return (
               <button key={n.id} title={n.label} onClick={() => { setSection(n.id); if (mobile) close(); }} style={{ animationDelay: `${i * 30}ms` }}
