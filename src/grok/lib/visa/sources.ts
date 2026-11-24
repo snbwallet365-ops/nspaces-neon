@@ -17,6 +17,8 @@ export interface OfficialSource {
   checkedAt: string;
   /** What this page is authoritative for. */
   covers: string;
+  /** Text the live page must contain, because some pages ship no <title>. */
+  marker?: string;
 }
 
 export const SOURCES: OfficialSource[] = [
@@ -28,6 +30,7 @@ export const SOURCES: OfficialSource[] = [
     url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/visitor-600",
     checkedAt: "2026-11-24",
     covers: "Visitor visa subclasses, eligible passports, stay periods and fees",
+    marker: "subclass 600",
   },
   {
     id: "au-evisitor-651",
@@ -37,6 +40,7 @@ export const SOURCES: OfficialSource[] = [
     url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/evisitor-651",
     checkedAt: "2026-11-24",
     covers: "European passport holders, free eVisitor applications",
+    marker: "651",
   },
   {
     id: "au-eta-601",
@@ -46,15 +50,17 @@ export const SOURCES: OfficialSource[] = [
     url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601",
     checkedAt: "2026-11-24",
     covers: "ETA-eligible passports and the official Australian ETA app",
+    marker: "601",
   },
   {
     id: "au-eta-app",
     country: "Australia",
     authority: "Department of Home Affairs",
     title: "Australian ETA app",
-    url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601/eta-app",
+    url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601",
     checkedAt: "2026-11-24",
     covers: "The only official channel for ETA applications",
+    marker: "601",
   },
   {
     id: "sg-ica-visa",
@@ -64,6 +70,7 @@ export const SOURCES: OfficialSource[] = [
     url: "https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements",
     checkedAt: "2026-11-24",
     covers: "Visa-required nationalities, authorised agents, submission process",
+    marker: "Visa",
   },
 ];
 

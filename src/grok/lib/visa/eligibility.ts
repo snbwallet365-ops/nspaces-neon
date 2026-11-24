@@ -28,6 +28,8 @@ export interface EligibilityResult {
   sourceIds: string[];
   /** Everything the specialist still has to confirm on the official page. */
   verify: string[];
+  /** Plain warnings shown next to the route, never approval language. */
+  warnings: string[];
   disclaimer: string;
 }
 
@@ -76,6 +78,7 @@ export function assessAustralia(passportInput: string): EligibilityResult {
         "Confirm the current government charge in ImmiAccount.",
         "Confirm the intended purpose of stay is tourism or business visitor activity.",
       ],
+    warnings: ["Approval is decided by the Department, never by this office.", "Confirm the passport is on the current eligible list before advising."],
       disclaimer: AU_DISCLAIMER,
     };
   }
@@ -101,6 +104,7 @@ export function assessAustralia(passportInput: string): EligibilityResult {
         "Confirm the official app is the current channel; third-party sites are not the ETA app.",
         "Confirm the traveller can complete the app steps personally.",
       ],
+    warnings: ["Approval is decided by the Department, never by this office.", "Confirm the passport is on the current eligible list before advising."],
       disclaimer: AU_DISCLAIMER,
     };
   }
@@ -127,6 +131,7 @@ export function assessAustralia(passportInput: string): EligibilityResult {
         "Confirm the applicant is outside Australia for lodgement and decision.",
         "Confirm current evidence requirements and government charge.",
       ],
+    warnings: ["Approval is decided by the Department, never by this office.", "Confirm the passport is on the current eligible list before advising."],
       disclaimer: AU_DISCLAIMER,
     };
   }
@@ -145,6 +150,7 @@ export function assessAustralia(passportInput: string): EligibilityResult {
     mustBeOutsideAustralia: false,
     sourceIds: ["au-home-affairs-visitor"],
     verify: ["Resolve the passport nationality first, then re-run this assessment."],
+    warnings: ["Approval is decided by the Department, never by this office.", "Confirm the passport is on the current eligible list before advising."],
     disclaimer: AU_DISCLAIMER,
   };
 }

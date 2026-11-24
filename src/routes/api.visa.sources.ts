@@ -29,6 +29,10 @@ export const Route = createFileRoute('/api/visa/sources')({
               clearTimeout(timer)
               const html = r.ok ? await r.text() : ''
               const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? ''
+              // Some Home Affairs pages render the heading client-side and ship no
+              // <title>, so a content marker is the honest signal for those.
+              const markerHit = source.marker ? html.toLowerCase().includes(source.marker.toLowerCase()) : false
+              const titleHit = title ? title.toLowerCase().includes(source.title.toLowerCase().slice(0, 12)) : false
               return {
                 id: source.id,
                 country: source.country,
@@ -39,7 +43,8 @@ export const Route = createFileRoute('/api/visa/sources')({
                 ok: r.ok,
                 ms: Date.now() - started,
                 checkedAt: new Date().toISOString(),
-                titleMatches: title ? title.toLowerCase().includes(source.title.toLowerCase().slice(0, 12)) : false,
+                markerHit,
+                titleMatches: titleHit || markerHit,
               }
             } catch (e) {
               return {
