@@ -13,7 +13,7 @@
  * human approves them.
  */
 
-export type Role = "super_admin" | "sub_admin";
+export type Role = "super_admin" | "sub_admin" | "agency_staff" | "client";
 
 export interface Seat {
   email: string;
@@ -136,9 +136,16 @@ export function subscribeRbac(fn: Listener): () => void {
   };
 }
 
+/** Seats created through sign-up: real users who are not on the fixed roster. */
+const CLIENT_DEFAULT: AreaId[] = ["agents", "cases", "skills", "brain"];
+
 export function seatByEmail(email: string | null | undefined): Seat | null {
   const e = (email ?? "").trim().toLowerCase();
-  return SEATS.find((s) => s.email === e) ?? null;
+  if (!e) return null;
+  const known = SEATS.find((s) => s.email === e);
+  if (known) return known;
+  // Anyone who signs up keeps a client seat instead of an empty workspace.
+  return { email: e, name: e.split("@")[0], role: "client", scope: ["client"] };
 }
 
 export function currentSeat(): Seat | null {
@@ -179,7 +186,9 @@ export function canSee(email: string | null | undefined, area: AreaId): boolean 
   const seat = seatByEmail(email);
   if (!seat) return false;
   if (seat.role === "super_admin") return true;
-  return (matrix()[seat.email] ?? []).includes(area);
+  const list = matrix()[seat.email];
+  if (list) return list.includes(area);
+  return seat.role === "client" ? CLIENT_DEFAULT.includes(area) : false;
 }
 
 export function isSuperAdmin(email: string | null | undefined): boolean {
