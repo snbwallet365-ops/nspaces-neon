@@ -19,20 +19,28 @@ export const COARENA_DEFAULT_MODEL: string = (
   (import.meta.env["VITE_COARENA_MODEL"] as string | undefined) ?? ""
 ).trim() || "deepseek-v4-1-flash-1017";
 
-/** Shown until the live model list has been fetched from /v1/models. */
-export const COARENA_FALLBACK_MODELS: string[] = [COARENA_DEFAULT_MODEL];
-
 /**
  * Models a free Coarena account can actually use. Anything else answers
- * `insufficient_quota`, so the picker shows these first and tags the rest.
+ * "not part of the free tier", so an agent pinned to one would fail.
+ * Verified against the live API; DeepSeek is first because it is the default.
  */
 export const COARENA_FREE_MODELS: string[] = [
+  "deepseek-v4-1-flash-1017",
   "gpt-6-luna",
   "gemini-3-8-flash",
-  "deepseek-v4-1-flash-1017",
 ];
 
+/** Shown until the live model list has been fetched from /v1/models. */
+export const COARENA_FALLBACK_MODELS: string[] = COARENA_FREE_MODELS;
+
+
 export const isFreeModel = (id: string): boolean => COARENA_FREE_MODELS.includes(id);
+
+/** Next free model to try after this one, or null when the list is spent. */
+export const nextFreeModel = (id: string): string | null => {
+  const i = COARENA_FREE_MODELS.indexOf(id);
+  return i >= 0 && i + 1 < COARENA_FREE_MODELS.length ? COARENA_FREE_MODELS[i + 1]! : null;
+};
 
 /** Human-friendly short label for a model id (used in tight UI spaces). */
 export function prettyModel(model: string | undefined | null): string {

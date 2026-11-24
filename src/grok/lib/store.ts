@@ -94,7 +94,7 @@ export const PORTAL_VERIFIER_PROMPT = `You are a practical Visa, Portal Verifica
 - If a page fails to load, retry once, then fall back to search or ask the user.
 - Reply in the user's language; keep legal/visa codes, URLs and document names in their original form.`;
 
-const DEFAULT_BOTS: Bot[] = [
+export const DEFAULT_BOTS: Bot[] = [
   { id: "coarena", name: "Coarena", title: "Chief of Staff Agent", shape: "circle", color: "#1c1c1e", provider: "coarena", model: COARENA_DEFAULT_MODEL, main: true,
     system: "You are Coarena, the user's Chief of Staff agent in the Coarena AI workspace. You coordinate other specialist agents, plan work, research, and get things done. Be proactive, smart and practical.",
     knowledge: "grok", tools: ["search", "browse", "remember", "pdf", "whatsapp", "ask_bot"], status: "idle", preview: "Ready to coordinate your team", updatedAt: Date.now() },

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import type { Provider } from "./store";
-import { COARENA_CHAT_ENDPOINT, COARENA_FALLBACK_MODELS, COARENA_MODEL_ENDPOINT, COARENA_FEEDBACK_ENDPOINT, type CoarenaFeedback } from "./coarena";
+import { COARENA_CHAT_ENDPOINT, COARENA_FALLBACK_MODELS, COARENA_FREE_MODELS, COARENA_MODEL_ENDPOINT, COARENA_FEEDBACK_ENDPOINT, isFreeModel, nextFreeModel, type CoarenaFeedback } from "./coarena";
 
 export interface ChatMsg { role: "system" | "user" | "assistant"; content: string }
 
@@ -110,6 +110,14 @@ async function* sseLines(res: Response) {
 export async function streamChat(o: Opts): Promise<string> {
   const apiKey = o.provider === "coarena" ? await resolveCoarenaKey(o.apiKey) : o.apiKey;
   if (!apiKey) throw new Error(`NO_KEY:${o.provider}`);
+
+  // Coarena free tier only serves a few models. If the requested one is not
+  // served, walk the free list before surfacing an error, so an agent pinned to
+  // an older id keeps answering instead of failing the run.
+  if (o.provider === "coarena" && !isFreeModel(o.model)) {
+    const first = COARENA_FREE_MODELS[0]!;
+    return streamChat({ ...o, model: first });
+  }
   let full = "";
   // Merge consecutive same-role messages (required by Gemini, safer for all providers)
   o = { ...o, messages: o.messages.reduce<ChatMsg[]>((acc, m) => {
@@ -159,7 +167,16 @@ export async function streamChat(o: Opts): Promise<string> {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify(body),
   }, o.proxy);
-  if (!res.ok) throw new Error(`${o.provider} ${res.status}: ${await readError(res)}`);
+  if (!res.ok) {
+    const detail = await readError(res);
+    // A refused model id is recoverable: try the next free Coarena model once.
+    const fallback = o.provider === "coarena" && res.status >= 400 && res.status < 500 ? nextFreeModel(o.model) : null;
+    if (fallback && !o.signal?.aborted) {
+      o.onReasoning?.(`${o.model} was refused, retrying on ${fallback}`);
+      return streamChat({ ...o, model: fallback });
+    }
+    throw new Error(`${o.provider} ${res.status}: ${detail}`);
+  }
 
   for await (const data of sseLines(res)) {
     if (data === "[DONE]") break;
