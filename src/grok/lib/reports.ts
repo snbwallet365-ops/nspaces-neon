@@ -43,9 +43,28 @@ const write = <T,>(key: string, rows: T[]) => {
 export const reportId = () =>
   "RPT-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
 
+/** Permanent base on the Cloudflare deployment. Returns null when unavailable. */
+async function basePost(payload: Record<string, unknown>): Promise<{ id: string } | null> {
+  try {
+    const r = await fetch("/api/base", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!r.ok) return null;
+    const d = (await r.json()) as { ok?: boolean; record?: { id?: string } };
+    return d?.ok && d.record?.id ? { id: d.record.id } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fileReport(input: Omit<Report, "id" | "status" | "createdAt">): Promise<Report> {
   const report: Report = { ...input, id: reportId(), status: "open", createdAt: Date.now() };
   write(REPORT_KEY, [report, ...read<Report>(REPORT_KEY)]);
+  // Permanent base: the ticket survives a redeploy and opens on any device.
+  const saved = await basePost({ kind: "report", type: input.kind, body: `${input.title}: ${input.detail}`, author: input.area || "Applicant", page: input.caseId ?? "" });
+  if (saved) report.id = saved.id;
   try {
     const { data } = await supabase.auth.getUser();
     if (data.user) {
@@ -85,6 +104,8 @@ export async function addComment(target: string, body: string, author = "You"): 
     target, body: body.trim(), author, createdAt: Date.now(),
   };
   write(COMMENT_KEY, [comment, ...read<Comment>(COMMENT_KEY)]);
+  const saved = await basePost({ kind: "comment", target, body: comment.body, author });
+  if (saved) comment.id = saved.id;
   try {
     const { data } = await supabase.auth.getUser();
     if (data.user) {
