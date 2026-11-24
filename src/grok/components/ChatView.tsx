@@ -22,6 +22,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   const setRT = useRuntime((s) => s.set);
   const showToast = useRuntime((s) => s.showToast);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
   const [files, setFiles] = useState<{ name: string; size: number; text: string }[]>([]);
   const [listening, setListening] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -58,6 +59,8 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
     const t = text.trim(); if ((!t && !files.length) || busy) return;
     setInput(""); const f = files; setFiles([]); stick.current = true;
     navigator.vibrate?.(10);
+    // one visible bloom on the gradient, then it settles into the working state
+    setSending(true); window.setTimeout(() => setSending(false), 950);
     runBot(botId, t || `Please review the attached file${f.length > 1 ? "s" : ""}.`, { attachments: f });
   };
   const retry = () => { const u = [...thread].reverse().find((m) => m.role === "user"); if (u) runBot(botId, u.content); };
@@ -136,14 +139,6 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       {/* Fixed composer */}
       <div className="pb-safe relative z-10 shrink-0 px-3 pt-1 md:px-8">
         <div className="mx-auto w-full max-w-[800px]">
-          {busy && (
-            <button onClick={() => setRT({ rightOpen: true, rightTab: "activity" })} className="pop press lg-pill mx-auto mb-2 flex max-w-full items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2 text-[13px]">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#007aff] text-white"><Loader2 size={13} className="animate-spin" /></span>
-              <span className="shimmer-text truncate font-semibold">{liveLabel}</span>
-              <span className="shrink-0 text-label2">· {liveMsg?.steps?.length ?? 0} steps</span>
-              <PanelRight size={14} className="shrink-0 text-[#007aff]" />
-            </button>
-          )}
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {files.map((f, i) => (
@@ -154,7 +149,19 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               ))}
             </div>
           )}
-          <div className={cn("lg-card rounded-[26px] px-2 pt-2 pb-2 transition-shadow", listening && "ring-2 ring-[#ff3b30]/60")}>
+          <div
+            data-busy={busy ? "true" : "false"}
+            data-sending={sending ? "true" : "false"}
+            className={cn("composer-field lg-card rounded-[26px] px-2 pt-2 pb-2 transition-shadow", listening && "ring-2 ring-[#ff3b30]/60")}
+          >
+            {busy && (
+              <button onClick={() => setRT({ rightOpen: true, rightTab: "activity" })} className="press mb-1 flex w-full items-center gap-2 rounded-2xl px-2 py-1 text-left text-[12.5px]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#007aff] text-white"><Loader2 size={11} className="animate-spin" /></span>
+                <span className="shimmer-text min-w-0 flex-1 truncate font-semibold">{liveLabel}</span>
+                <span className="shrink-0 text-label2">{liveMsg?.steps?.length ?? 0} steps</span>
+                <PanelRight size={13} className="shrink-0 text-[#007aff]" />
+              </button>
+            )}
             <textarea
               ref={taRef} rows={1} value={input}
               onChange={(e) => setInput(e.target.value)}

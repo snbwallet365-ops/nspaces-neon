@@ -7,6 +7,7 @@ import {
 } from "../lib/cases";
 import { useRuntime } from "../lib/store";
 import { cn } from "../utils/cn";
+import CommentThread from "./CommentThread";
 import { assessAustralia } from "../lib/visa/eligibility";
 import { moduleFor, evidencePlan } from "../lib/visa/knowledge";
 import { coverSheet, documentIndex, qualityControl, qcReportMarkdown } from "../lib/visa/pdfDocs";
@@ -267,6 +268,8 @@ export default function CasesView() {
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-label2">Baseline list only. AI analysis fills gaps once a Coarena key is configured on the server.</p>
             </div>
+
+            <CommentThread target={`case:${open.id}`} title="Case comments" />
 
             <div className="mt-4">
               <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold"><Upload size={14} className="text-[#0a84ff]" /> Documents</div>

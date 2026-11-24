@@ -1,8 +1,9 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Moon, Sun, Monitor, Smartphone, Settings, Plug, LifeBuoy, Keyboard, LogOut, Check, ChevronRight, Sparkles } from "lucide-react";
+import { Moon, Sun, Monitor, Smartphone, Settings, Plug, LifeBuoy, Keyboard, LogOut, Check, ChevronRight, Sparkles, Flag } from "lucide-react";
 import { useStore, useRuntime } from "../lib/store";
+import ReportDialog from "./ReportDialog";
 import { prettyModel } from "../lib/coarena";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
@@ -12,6 +13,7 @@ type Section = "agents" | "browser" | "brain" | "automations" | "routines" | "co
 
 /** Google-Workspace-style account card: profile → everything about you, one tap away. */
 export default function ProfileMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (s: Section) => void }) {
+  const [report, setReport] = useState(false);
   const settings = useStore((s) => s.settings);
   const { user, signOut } = useAccount();
   const setSettings = useStore((s) => s.setSettings);
@@ -100,6 +102,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
           <Row I={Settings} bg="#8e8e93" title="All settings" subtitle="Appearance, behaviour, data" onClick={() => go("settings")} />
           <Row I={Plug} bg="#34c759" title="Connections & API keys" subtitle="Coarena · one key for every agent" onClick={() => go("connections")} />
           <Row I={LifeBuoy} bg="#007aff" title="Help & documentation" subtitle="docs.coarena.ai" onClick={() => window.open("https://coarena.ai", "_blank")} />
+          <Row I={Flag} bg="#ff9500" title="Report a problem" subtitle="Bug · feature request · complaint" onClick={() => { onClose(); setReport(true); }} />
           <Row I={Keyboard} bg="#5856d6" title="Keyboard shortcuts" subtitle="⌘B sidebar · ⌘. computer · ⌘J theme" onClick={() => toast("⌘B sidebar · ⌘. computer · ⌘J theme")} />
         </div>
 
@@ -110,6 +113,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
             className="press flex h-auto items-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold text-label2 hover:bg-fill"><LogOut size={13} /> Sign out</Button>
         </div>
       </div>
+      <ReportDialog open={report} onClose={() => setReport(false)} />
     </div>,
     document.body,
   );

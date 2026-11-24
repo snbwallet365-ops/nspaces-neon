@@ -14,6 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      problem_reports: {
+        Row: {
+          area: string | null
+          case_id: string | null
+          created_at: string
+          created_by: string
+          detail: string
+          id: string
+          kind: string
+          status: string
+          ticket: string
+          title: string
+        }
+        Insert: {
+          area?: string | null
+          case_id?: string | null
+          created_at?: string
+          created_by: string
+          detail: string
+          id?: string
+          kind: string
+          status?: string
+          ticket: string
+          title: string
+        }
+        Update: {
+          area?: string | null
+          case_id?: string | null
+          created_at?: string
+          created_by?: string
+          detail?: string
+          id?: string
+          kind?: string
+          status?: string
+          ticket?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      comments: {
+        Row: {
+          author: string
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          target: string
+        }
+        Insert: {
+          author?: string
+          body: string
+          created_at?: string
+          created_by: string
+          id?: string
+          target: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          target?: string
+        }
+        Relationships: []
+      }
       agent_events: {
         Row: {
           agent: string

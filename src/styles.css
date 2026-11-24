@@ -241,3 +241,45 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   background: linear-gradient(96deg, #fff 0%, #fff 46%, #8f8dff 78%, #d59bff 100%);
   -webkit-background-clip: text; background-clip: text;
 }
+
+/* Composer: a soft gradient field inside the input card (Gemini-style), instead
+   of a floating animation above the box. Idle is barely visible; it brightens
+   while the agent is working and blooms once on send. */
+@keyframes composer-wave {
+  0%   { background-position:   0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position:   0% 50%; }
+}
+@keyframes composer-bloom {
+  0%   { opacity: .35; transform: scale(.96); }
+  60%  { opacity: .85; transform: scale(1.02); }
+  100% { opacity: .35; transform: scale(.96); }
+}
+.composer-field {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.composer-field::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    color-mix(in oklab, #007aff 22%, transparent),
+    color-mix(in oklab, #af52de 20%, transparent),
+    color-mix(in oklab, #34c759 18%, transparent),
+    color-mix(in oklab, #ff9500 16%, transparent),
+    color-mix(in oklab, #007aff 22%, transparent));
+  background-size: 320% 320%;
+  filter: blur(22px) saturate(120%);
+  opacity: .18;
+  animation: composer-wave 14s ease-in-out infinite;
+  transition: opacity .35s ease;
+}
+.composer-field[data-busy="true"]::before { opacity: .5; animation-duration: 5.5s; }
+.composer-field[data-sending="true"]::before { animation: composer-bloom .9s ease-out 1, composer-wave 6s ease-in-out .9s infinite; opacity: .6; }
+@media (prefers-reduced-motion: reduce) {
+  .composer-field::before { animation: none; }
+}

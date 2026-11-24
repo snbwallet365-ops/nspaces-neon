@@ -28,6 +28,40 @@ export default function App() {
   const live = useRuntime((s) => s.live);
   const browser = useRuntime((s) => s.browser);
   const drawer = useRuntime((s) => s.drawer);
+  // Edge swipe: drag in from the left edge to open the sidebar, drag it back to
+  // close. Pointer events only, so it never fights the vertical page scroll.
+  const [drag, setDrag] = useState<{ from: number; dx: number; open: boolean } | null>(null);
+  const dragRef = useRef<{ from: number; dx: number; open: boolean } | null>(null);
+  const startSwipe = (e: React.PointerEvent, open: boolean) => {
+    if (window.innerWidth >= 1024) return;
+    const x = e.clientX;
+    // opening only starts from the left edge, closing only from the panel itself
+    if (!open && x > 28) return;
+    dragRef.current = { from: x, dx: 0, open };
+    setDrag(dragRef.current);
+  };
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const d = dragRef.current; if (!d) return;
+      const dx = Math.max(0, e.clientX - d.from);
+      dragRef.current = { ...d, dx };
+      setDrag(dragRef.current);
+    };
+    const up = () => {
+      const d = dragRef.current; if (!d) return;
+      dragRef.current = null; setDrag(null);
+      if (d.open) { if (d.dx > 90) setRT({ drawer: false }); }
+      else if (d.dx > 60) setRT({ drawer: true });
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [setRT]);
   const rightOpen = useRuntime((s) => s.rightOpen);
   const toast = useRuntime((s) => s.toast);
   const setRT = useRuntime((s) => s.set);
@@ -164,10 +198,25 @@ export default function App() {
 
       {wide && sidebar()}
 
+      {!wide && !drawer && (
+        <div
+          aria-hidden
+          onPointerDown={(e) => startSwipe(e, false)}
+          className="fixed inset-y-0 left-0 z-[54] w-6 touch-pan-y"
+          style={{ touchAction: "pan-y" }}
+        />
+      )}
+
       {!wide && drawer && (
         <div className="fixed inset-0 z-[55]">
           <div className="fade-in absolute inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setRT({ drawer: false })} />
-          <div className="drawer-in absolute inset-y-0 left-0">{sidebar(true)}</div>
+          <div
+            className="drawer-in absolute inset-y-0 left-0"
+            onPointerDown={(e) => startSwipe(e, true)}
+            style={drag && drag.open ? { transform: `translateX(${-drag.dx}px)`, transition: "none" } : undefined}
+          >
+            {sidebar(true)}
+          </div>
         </div>
       )}
 
