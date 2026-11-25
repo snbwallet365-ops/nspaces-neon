@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { poolStatus } from '@/grok/lib/keyPool'
+import { neonPing, neonReady } from '@/grok/lib/neon'
+import { baseReady } from '@/grok/lib/baseStore'
 import { liveModules, MODULES } from '@/grok/lib/visa/knowledge'
 import { isStale, SOURCES } from '@/grok/lib/visa/sources'
 
@@ -28,10 +30,15 @@ export const Route = createFileRoute('/api/visa/status')({
               keysAvailable: pool.filter((p) => p.available).length,
             },
             database: {
-              // Case data still lands on the device until the Supabase migration runs.
+              primary: neonReady() ? 'neon' : baseReady() ? 'cloudflare-kv' : 'device',
+              neonConfigured: neonReady(),
+              kvFallback: baseReady(),
+              neon: await neonPing(),
               supabaseConfigured: Boolean(env['SUPABASE_URL'] && env['SUPABASE_PUBLISHABLE_KEY']),
-              serverPersistence: false,
-              note: 'Run the Supabase migration to store cases server-side. Until then cases are kept on the device.',
+              serverPersistence: neonReady() || baseReady(),
+              note: neonReady()
+                ? 'Tickets and comments are stored in Neon Postgres. Cases still live on the device until the case tables are migrated.'
+                : 'No permanent base configured on this deployment.',
             },
             countries: {
               live: liveModules().map((m) => m.country),
