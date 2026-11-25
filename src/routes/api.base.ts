@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { baseReady, listComments, listRecords, newId, putRecord, type BaseRecord } from '@/grok/lib/baseStore'
+import { neonReady, sql } from '@/grok/lib/neon'
 
 /**
  * Permanent base API: problem reports and comment threads.
@@ -15,6 +16,15 @@ export const Route = createFileRoute('/api/base')({
         const url = new URL(request.url)
         const kind = (url.searchParams.get('kind') || 'report') as BaseRecord['kind']
         const target = url.searchParams.get('target') || ''
+        // Neon is the primary permanent base.
+        if (neonReady()) {
+          const q = kind === 'comment'
+            ? 'select id, target, body, author, created_at from comments where target = $1 order by created_at asc limit 200'
+            : 'select id, ticket as id_alias, kind as type, title, detail, page, author, status, created_at from problem_reports order by created_at desc limit 200'
+          const r = await sql(q, kind === 'comment' ? [target] : [])
+          if (r.ok) return Response.json({ ok: true, base: 'neon', kind, count: r.rows.length, rows: r.rows })
+        }
+
         if (!baseReady()) {
           return Response.json({ ok: false, base: 'device', rows: [], reason: 'Permanent base not bound on this deployment' }, { status: 200 })
         }
@@ -22,9 +32,6 @@ export const Route = createFileRoute('/api/base')({
         return Response.json({ ok: true, base: 'cloudflare-kv', kind, count: rows.length, rows })
       },
       POST: async ({ request }: any) => {
-        if (!baseReady()) {
-          return Response.json({ ok: false, base: 'device', reason: 'Permanent base not bound on this deployment' }, { status: 503 })
-        }
         let body: any
         try {
           body = await request.json()
@@ -50,8 +57,22 @@ export const Route = createFileRoute('/api/base')({
           status: kind === 'report' ? 'open' : undefined,
           page: body?.page ? String(body.page).slice(0, 200) : undefined,
         }
-        await putRecord(record)
-        return Response.json({ ok: true, base: 'cloudflare-kv', record }, { status: 201 })
+        // Neon first: one row per ticket or comment, readable forever.
+        if (neonReady()) {
+          const r = kind === 'comment'
+            ? await sql('insert into comments (id, target, body, author) values ($1,$2,$3,$4)', [record.id, String(record.target), text, String(record.author ?? '')])
+            : await sql(
+                'insert into problem_reports (id, ticket, kind, title, detail, page, author) values ($1,$1,$2,$3,$4,$5,$6)',
+                [record.id, String(body?.type ?? 'bug').slice(0, 24), text.slice(0, 160), text, String(body?.page ?? ''), String(record.author ?? '')]
+              )
+          if (r.ok) return Response.json({ ok: true, base: 'neon', record }, { status: 201 })
+        }
+
+        if (baseReady()) {
+          await putRecord(record)
+          return Response.json({ ok: true, base: 'cloudflare-kv', record }, { status: 201 })
+        }
+        return Response.json({ ok: false, base: 'device', reason: 'No permanent base available' }, { status: 503 })
       },
     },
   },
