@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive } from "lucide-react";
+import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
@@ -48,6 +48,10 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   collapsed?: boolean; setCollapsed?: (v: boolean) => void; mobile?: boolean;
 }) {
   const bots = useStore((s) => s.bots);
+  const history = useStore((s) => s.history);
+  const newChat = useStore((s) => s.newChat);
+  const openChat = useStore((s) => s.openChat);
+  const deleteChat = useStore((s) => s.deleteChat);
   const docs = useStore((s) => s.docs.length);
   const settings = useStore((s) => s.settings);
   const { user } = useAccount();
@@ -57,6 +61,8 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   const flowRuns = useRuntime((s) => s.flowRuns);
   const [q, setQ] = useState("");
   const [profile, setProfile] = useState(false);
+  const [openHistory, setOpenHistory] = useState<string[]>([]);
+  const toggleHistory = (id: string) => setOpenHistory((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const c = !!collapsed && !mobile;
   const dark = settings.theme === "dark";
   const close = () => useRuntime.getState().set({ drawer: false });
@@ -71,7 +77,10 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   const BotRow = (b: Bot, i: number) => {
     const status = live[b.id] && b.status !== "waiting" ? "working" : b.status;
     const active = section === "agents" && activeId === b.id;
+    const chats = history[b.id] ?? [];
+    const open = openHistory.includes(b.id);
     return (
+      <div key={b.id}>
       <button key={b.id} title={b.name} onClick={() => { onSelectBot(b.id); if (mobile) close(); }} style={{ animationDelay: `${Math.min(i, 12) * 22}ms` }}
         className={cn("fade-up press group relative flex w-full items-center gap-2.5 rounded-[14px] text-left transition-all duration-200", c ? "justify-center p-1.5" : "px-2 py-2",
           active ? "bg-[#007aff] text-white shadow-[0_6px_20px_rgba(0,122,255,.35)]" : "hover:bg-[var(--surface)]/70 active:bg-fill")}>
@@ -97,6 +106,31 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
           </div>
         )}
       </button>
+      {!c && (
+        <div className="pl-[46px] pr-1">
+          <div className="flex items-center gap-1">
+            <button onClick={(e) => { e.stopPropagation(); toggleHistory(b.id); }} className="press flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11.5px] text-label3 hover:bg-fill">
+              <ChevronDown size={11} className={cn("transition-transform", open && "rotate-180")} />
+              {chats.length ? `${chats.length} chat${chats.length > 1 ? "s" : ""}` : "chats"}
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); newChat(b.id); if (mobile) close(); }} className="press rounded-full px-1.5 py-0.5 text-[11.5px] font-semibold text-[#007aff] hover:bg-fill">+ New</button>
+          </div>
+          {open && (
+            <div className="mt-0.5 space-y-0.5">
+              {chats.length === 0 && <p className="px-1.5 py-0.5 text-[11px] text-label3">No past chats yet.</p>}
+              {chats.map((chat) => (
+                <div key={chat.id} className="group flex items-center gap-1">
+                  <button onClick={(e) => { e.stopPropagation(); openChat(b.id, chat.id); if (mobile) close(); }} className="press min-w-0 flex-1 truncate rounded-[9px] px-1.5 py-1 text-left text-[11.5px] text-label2 hover:bg-fill">
+                    {chat.title}
+                  </button>
+                  <button onClick={(e) => { e.stopPropagation(); deleteChat(b.id, chat.id); }} aria-label="Delete chat" className="press shrink-0 rounded-full px-1 text-[11px] text-label3 opacity-0 group-hover:opacity-100">✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      </div>
     );
   };
 

@@ -75,6 +75,19 @@ function writeLS<T>(key: string, rows: T[]) {
   }
 }
 
+
+/** Permanent base on the Cloudflare deployment. Null when unavailable. */
+async function baseCases(): Promise<{ ok: boolean; rows?: VisaCase[] }> {
+  try {
+    const r = await fetch("/api/cases");
+    if (!r.ok) return { ok: false };
+    const d = (await r.json()) as { ok?: boolean; base?: string; rows?: VisaCase[] };
+    return d?.ok && d.base === "neon" ? { ok: true, rows: d.rows ?? [] } : { ok: false };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function currentUser() {
   try {
     const { data } = await supabase.auth.getUser();
@@ -95,6 +108,9 @@ export async function isAdmin(): Promise<boolean> {
 }
 
 export async function listCases(opts: { all?: boolean } = {}): Promise<{ rows: VisaCase[]; source: "cloud" | "device" }> {
+  // Neon holds every case, so a case opened on one device appears on another.
+  const base = await baseCases();
+  if (base.ok && base.rows) return { rows: base.rows, source: "cloud" };
   const user = await currentUser();
   if (!user) return { rows: readLS<VisaCase>(LS), source: "device" };
   try {
@@ -120,6 +136,18 @@ export async function createCase(input: { title: string; country: string; visa_t
     status: "new",
     created_at: new Date().toISOString(),
   };
+  try {
+    const r = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...row, user_id: user?.id ?? null }),
+    });
+    if (r.ok) {
+      const d = (await r.json()) as { ok?: boolean; base?: string };
+      if (d?.ok && d.base === "neon") return row;
+    }
+  } catch { /* fall through to Supabase, then the device */ }
+
   if (!user) {
     writeLS(LS, [row, ...readLS<VisaCase>(LS)]);
     return row;
@@ -133,6 +161,20 @@ export async function createCase(input: { title: string; country: string; visa_t
 }
 
 export async function updateCase(id: string, patch: Partial<VisaCase>) {
+  // A status change goes to the permanent base, so every device agrees.
+  if (patch.status) {
+    try {
+      const r = await fetch("/api/cases", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: patch.status }),
+      });
+      if (r.ok) {
+        const d = (await r.json()) as { ok?: boolean; base?: string };
+        if (d?.ok && d.base === "neon") return;
+      }
+    } catch { /* fall through */ }
+  }
   const user = await currentUser();
   if (!user) {
     writeLS(LS, readLS<VisaCase>(LS).map((c) => (c.id === id ? { ...c, ...patch } : c)));

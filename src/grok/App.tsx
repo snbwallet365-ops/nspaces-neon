@@ -151,6 +151,25 @@ export default function App() {
       if (section !== "browser") setSection("agents");
     } else setSection("agents");
   };
+
+  // Android back button and browser back should leave a section instead of the
+  // app. Each section change pushes one history entry; popping it returns home.
+  useEffect(() => {
+    const onPop = () => {
+      const rt = useRuntime.getState();
+      if (rt.drawer) { rt.set({ drawer: false }); return; }
+      if (rt.rightOpen) { rt.set({ rightOpen: false }); return; }
+      setSection((cur) => (cur === "agents" ? cur : "agents"));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    // one guard entry per section, so back always has somewhere to go
+    if (section !== "agents") window.history.pushState({ section }, "");
+  }, [section]);
+
   const openKeys = () => { setSection("connections"); setRT({ drawer: false }); };
   const showRight = section === "agents" && !!activeId && rightOpen;
 

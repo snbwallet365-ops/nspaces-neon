@@ -132,11 +132,21 @@ export const KNOWLEDGE: Record<string, string> = {
   grok: GROK_HARNESS_KNOWLEDGE, visa: VISA_KNOWLEDGE, legal: LEGAL_KNOWLEDGE, pdf: PDF_KNOWLEDGE, base44: BASE44_KNOWLEDGE, browser: BROWSER_AGENT_KNOWLEDGE,
 };
 
+/** One saved conversation with an agent, kept so the sidebar can list it. */
+export interface SavedChat { id: string; title: string; updatedAt: number; messages: Message[] }
+
 interface State {
-  bots: Bot[]; threads: Record<string, Message[]>; docs: BrainDoc[]; routines: Routine[]; sessions: BrowserSession[]; flows: Flow[]; settings: Settings;
+  bots: Bot[]; threads: Record<string, Message[]>;
+  /** Past conversations per agent, newest first. */
+  history: Record<string, SavedChat[]>; docs: BrainDoc[]; routines: Routine[]; sessions: BrowserSession[]; flows: Flow[]; settings: Settings;
   addBot: (b: Partial<Bot>) => string; updateBot: (id: string, p: Partial<Bot>) => void; removeBot: (id: string) => void;
   pushMsg: (botId: string, m: Message) => void; removeMsg: (botId: string, id: string) => void; patchMsg: (botId: string, id: string, fn: (m: Message) => Message) => void; clearThread: (botId: string) => void;
   rateMessage: (botId: string, id: string, rating: 1 | -1) => void;
+  /** Archive the live thread and start an empty one. */
+  newChat: (botId: string) => void;
+  /** Swap a saved chat into the live thread, archiving the current one first. */
+  openChat: (botId: string, chatId: string) => void;
+  deleteChat: (botId: string, chatId: string) => void;
   addDoc: (d: Omit<BrainDoc, "id" | "createdAt">) => void; updateDoc: (id: string, p: Partial<BrainDoc>) => void; removeDoc: (id: string) => void;
   addRoutine: (r: Omit<Routine, "id">) => void; updateRoutine: (id: string, p: Partial<Routine>) => void; removeRoutine: (id: string) => void;
   addFlow: (f: Omit<Flow, "id">) => string; updateFlow: (id: string, p: Partial<Flow>) => void; removeFlow: (id: string) => void;
@@ -155,7 +165,7 @@ const DEFAULT_SETTINGS: Settings = {
 };
 
 const initial = () => ({
-  bots: DEFAULT_BOTS, threads: {} as Record<string, Message[]>, docs: SEED_DOCS, sessions: [] as BrowserSession[],
+  bots: DEFAULT_BOTS, threads: {} as Record<string, Message[]>, history: {} as Record<string, SavedChat[]>, docs: SEED_DOCS, sessions: [] as BrowserSession[],
   routines: [
     { id: "r1", botId: "coarena", name: "Morning briefing", prompt: "Give me a short morning briefing: top tech & world headlines today with sources.", everyMinutes: 1440, enabled: false },
     { id: "r2", botId: "visa", name: "Visa policy watch", prompt: "Search for the latest visa policy changes this week (US, UK, Schengen, Canada) and summarise.", everyMinutes: 10080, enabled: false },
@@ -187,6 +197,26 @@ export const useStore = create<State>()(
       removeMsg: (botId, id) => set((s) => ({ threads: { ...s.threads, [botId]: (s.threads[botId] ?? []).filter((m) => m.id !== id) } })),
       patchMsg: (botId, id, fn) => set((s) => ({ threads: { ...s.threads, [botId]: (s.threads[botId] ?? []).map((m) => (m.id === id ? fn(m) : m)) } })),
       clearThread: (botId) => set((s) => ({ threads: { ...s.threads, [botId]: [] } })),
+      newChat: (botId) => set((s) => {
+        const current = s.threads[botId] ?? [];
+        const saved = current.length
+          ? [{ id: uid(), title: (current.find((m) => m.role === "user")?.content ?? "New chat").slice(0, 60), updatedAt: Date.now(), messages: current }, ...(s.history[botId] ?? [])].slice(0, 40)
+          : (s.history[botId] ?? []);
+        return { threads: { ...s.threads, [botId]: [] }, history: { ...s.history, [botId]: saved } };
+      }),
+      openChat: (botId, chatId) => set((s) => {
+        const chats = s.history[botId] ?? [];
+        const pick = chats.find((c) => c.id === chatId);
+        if (!pick) return {};
+        const current = s.threads[botId] ?? [];
+        // the open chat leaves the list; the one we left takes its place
+        const rest = chats.filter((c) => c.id !== chatId);
+        const next = current.length
+          ? [{ id: uid(), title: (current.find((m) => m.role === "user")?.content ?? "New chat").slice(0, 60), updatedAt: Date.now(), messages: current }, ...rest]
+          : rest;
+        return { threads: { ...s.threads, [botId]: pick.messages }, history: { ...s.history, [botId]: next } };
+      }),
+      deleteChat: (botId, chatId) => set((s) => ({ history: { ...s.history, [botId]: (s.history[botId] ?? []).filter((c) => c.id !== chatId) } })),
       rateMessage: (botId, id, rating) => set((s) => ({ threads: { ...s.threads, [botId]: (s.threads[botId] ?? []).map((m) => (m.id === id ? { ...m, rating } : m)) } })),
       addDoc: (d) => set((s) => ({ docs: [{ ...d, id: uid(), createdAt: Date.now() }, ...s.docs] })),
       updateDoc: (id, p) => set((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...p } : d)) })),
@@ -207,7 +237,7 @@ export const useStore = create<State>()(
       // Storage key kept from the previous release so existing chats & memories survive the rebrand.
       name: "grokbot-v2",
       version: 6,
-      partialize: (s) => ({ bots: s.bots.map((b) => ({ ...b, status: b.status === "working" ? "idle" : b.status })), threads: s.threads, docs: s.docs, routines: s.routines, sessions: s.sessions, flows: s.flows, settings: s.settings }) as any,
+      partialize: (s) => ({ bots: s.bots.map((b) => ({ ...b, status: b.status === "working" ? "idle" : b.status })), threads: s.threads, history: s.history, docs: s.docs, routines: s.routines, sessions: s.sessions, flows: s.flows, settings: s.settings }) as any,
       merge: (persisted: any, current) => {
         const p = persisted ?? {};
         const docs: BrainDoc[] = p.docs ?? current.docs;
