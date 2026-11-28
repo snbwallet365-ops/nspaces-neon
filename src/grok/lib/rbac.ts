@@ -65,6 +65,7 @@ export const AREAS = [
   { id: "brain", label: "Brain" },
   { id: "automations", label: "Automations" },
   { id: "routines", label: "Routines" },
+  { id: "operations", label: "Operations" },
   { id: "connections", label: "Connections" },
   { id: "settings", label: "Settings" },
   { id: "vault", label: "Vault" },
@@ -77,9 +78,9 @@ export type AreaId = (typeof AREAS)[number]["id"];
 /** Default visibility per seat before the Super Admin touches a toggle. */
 const DEFAULT_VISIBILITY: Record<string, AreaId[]> = {
   "nasim@visahobe.com": AREAS.map((a) => a.id),
-  "shakil@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "automations", "routines", "connections"],
-  "rayhan@visahobe.com": ["agents", "cases", "skills", "brain", "automations", "routines", "connections"],
-  "liman@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "routines", "connections"],
+  "shakil@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "automations", "routines", "operations", "connections"],
+  "rayhan@visahobe.com": ["agents", "cases", "skills", "brain", "automations", "routines", "operations", "connections"],
+  "liman@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "routines", "operations", "connections"],
 };
 
 /** Actions that must never run without a human pressing approve. */
