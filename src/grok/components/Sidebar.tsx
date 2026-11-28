@@ -7,7 +7,7 @@ import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
-export type Section = "agents" | "cases" | "skills" | "drive" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "agents" | "cases" | "skills" | "drive" | "browser" | "brain" | "automations" | "routines" | "operations" | "connections" | "settings";
 import { canSee, currentSeat } from "../lib/rbac";
 
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
@@ -18,6 +18,7 @@ export const NAV: { id: Section; label: string; icon: typeof Globe; color: strin
   { id: "brain", label: "Brain", icon: Brain, color: "#ff2d55" },
   { id: "automations", label: "Automations", icon: Workflow, color: "#af52de" },
   { id: "routines", label: "Routines", icon: Repeat, color: "#ff9500" },
+  { id: "operations", label: "Operations", icon: Boxes, color: "#5856d6" },
   { id: "connections", label: "Connections", icon: Plug, color: "#34c759" },
   { id: "settings", label: "Settings", icon: Settings, color: "#8e8e93" },
 ];

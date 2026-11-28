@@ -14,6 +14,7 @@ import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
 import AutomationsView from "./components/AutomationsView";
+import OperationsView from "./components/OperationsView";
 import { BrowserView, RoutinesView, ConnectionsView, SettingsView } from "./components/Sections";
 
 const useWidth = () => {
@@ -187,6 +188,7 @@ export default function App() {
       case "brain": return <BrainView />;
       case "automations": return <AutomationsView />;
       case "routines": return <RoutinesView />;
+      case "operations": return <OperationsView />;
       case "connections": return <ConnectionsView />;
       case "settings": return <SettingsView />;
       default:

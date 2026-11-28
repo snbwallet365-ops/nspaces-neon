@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as ApiBaseRouteImport } from './routes/api.base'
 import { Route as ApiCasesRouteImport } from './routes/api.cases'
+import { Route as ApiOpsRouteImport } from './routes/api.ops'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
@@ -47,6 +48,11 @@ const ApiBaseRoute = ApiBaseRouteImport.update({
 const ApiCasesRoute = ApiCasesRouteImport.update({
   id: '/api/cases',
   path: '/api/cases',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOpsRoute = ApiOpsRouteImport.update({
+  id: '/api/ops',
+  path: '/api/ops',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCoarenaChatRoute = ApiCoarenaChatRouteImport.update({
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/cases': typeof ApiCasesRoute
+  '/api/ops': typeof ApiOpsRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/cases': typeof ApiCasesRoute
+  '/api/ops': typeof ApiOpsRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/cases': typeof ApiCasesRoute
+  '/api/ops': typeof ApiOpsRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/api/base'
     | '/api/cases'
+    | '/api/ops'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/api/base'
     | '/api/cases'
+    | '/api/ops'
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/api/base'
     | '/api/cases'
+    | '/api/ops'
     | '/_authenticated/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiBaseRoute: typeof ApiBaseRoute
   ApiCasesRoute: typeof ApiCasesRoute
+  ApiOpsRoute: typeof ApiOpsRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
   ApiComputerActionRoute: typeof ApiComputerActionRoute
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cases'
       fullPath: '/api/cases'
       preLoaderRoute: typeof ApiCasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ops': {
+      id: '/api/ops'
+      path: '/api/ops'
+      fullPath: '/api/ops'
+      preLoaderRoute: typeof ApiOpsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/coarena/chat': {
@@ -346,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiBaseRoute: ApiBaseRoute,
   ApiCasesRoute: ApiCasesRoute,
+  ApiOpsRoute: ApiOpsRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
   ApiComputerActionRoute: ApiComputerActionRoute,
