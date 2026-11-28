@@ -1,0 +1,43 @@
+/** Additive Town-inspired operations domain. Safe by default: no external side effects. */
+export type VisaStage = "Application In Progress" | "Appointment Booked" | "Deployment" | "Closed";
+export type ChecklistItem = { id: string; name: string; reason: string; translation?: boolean; attestation?: boolean; notarisation?: boolean };
+export type CountryWorkflow = {
+  id: string; country: string; flag: string; purpose: string; form?: string;
+  status: "verified-source-required" | "guide-review-required";
+  authority: string; documents: ChecklistItem[]; commonMistakes: string[];
+  notes: string[];
+};
+export const COUNTRY_WORKFLOWS: CountryWorkflow[] = [
+ {id:"au-651",country:"Australia",flag:"🇦🇺",purpose:"Visitor visa subclass 651 / ImmiAccount preparation",form:"Subclass 651",status:"verified-source-required",authority:"Australian Department of Home Affairs",documents:[
+  {id:"passport",name:"Passport bio page",reason:"Confirms identity and passport validity."},{id:"photo",name:"Recent photograph",reason:"Supports identity verification."},{id:"travel",name:"Travel plan",reason:"Explains intended dates and purpose."},{id:"funds",name:"Evidence of funds",reason:"Shows how the visit will be funded."},{id:"ties",name:"Home-country ties",reason:"Helps explain intention to return."}],commonMistakes:["Name or passport number mismatch","Unclear travel purpose","Untranslated supporting records"],notes:["ImmiAccount actions must be completed by the account holder or authorised representative.","Never automate OTP, CAPTCHA, payment, legal acceptance or final submission. Human review is mandatory."]},
+ {id:"nz-visitor",country:"New Zealand",flag:"🇳🇿",purpose:"Visitor (INZ 1017) / Work (INZ 1015) / AEWV preparation",form:"INZ 1015 / INZ 1017 / AEWV",status:"verified-source-required",authority:"Immigration New Zealand",documents:[
+  {id:"passport",name:"Passport",reason:"Identity and travel document."},{id:"photo",name:"Photograph",reason:"Identity check under current INZ specifications."},{id:"offer",name:"Employer job offer (work route)",reason:"Supports the employment pathway."},{id:"qualification",name:"Qualifications and experience",reason:"Evidence relevant to the offered role."},{id:"funds",name:"Funds / sponsorship evidence",reason:"Supports the proposed stay where required."}],commonMistakes:["Using the wrong application form","Job offer details do not match evidence","Missing certified translations"],notes:["AEWV eligibility depends on current employer accreditation and role requirements; verify against INZ before advising."]},
+ {id:"schengen",country:"Schengen Area",flag:"🇪🇺",purpose:"Short-stay visitor application preparation",form:"Schengen application form",status:"verified-source-required",authority:"Relevant member-state consulate",documents:[
+  {id:"passport",name:"Passport",reason:"Identity and travel validity."},{id:"photo",name:"Visa photograph",reason:"Consular identity requirements."},{id:"insurance",name:"Travel medical insurance",reason:"Required coverage for the intended trip."},{id:"itinerary",name:"Travel itinerary and accommodation",reason:"Explains travel plan and stay."},{id:"funds",name:"Financial evidence",reason:"Shows ability to fund the trip."}],commonMistakes:["Applying to the wrong competent consulate","Insurance dates do not cover the trip","Inconsistent itinerary and financial records"],notes:["Requirements vary by destination member state and applicant circumstances."]},
+ {id:"myanmar",country:"Myanmar",flag:"🇲🇲",purpose:"Visa / work application preparation",form:"Myanmar visa application form",status:"guide-review-required",authority:"Relevant Myanmar immigration authority",documents:[
+  {id:"passport",name:"Passport",reason:"Identity and travel document."},{id:"photo",name:"Photograph",reason:"Application identity requirement."},{id:"purpose",name:"Purpose and invitation evidence",reason:"Explains the reason for travel."},{id:"employment",name:"Employment evidence (work route)",reason:"Supports the declared work purpose."}],commonMistakes:["Using an outdated form","Missing invitation or sponsor details","Inconsistent personal information"],notes:["Confirm current application channel and work authorisation rules before use."]},
+ ...[
+  ["sa","Saudi Arabia","🇸🇦"],["rs","Serbia","🇷🇸"],["ae","United Arab Emirates","🇦🇪"],["sg","Singapore","🇸🇬"],["me","Montenegro","🇲🇪"]
+ ].map(([id,country,flag])=>({id:id+"-work",country,flag,purpose:"Employment / work-permit preparation",status:"guide-review-required" as const,authority:"Relevant immigration / labour authority",documents:[
+  {id:"passport",name:"Passport",reason:"Confirms applicant identity and travel validity."},{id:"offer",name:"Employer offer and contract",reason:"Documents the proposed employment and terms."},{id:"permit",name:"Work authorisation / permit reference",reason:"Confirms the applicable employer authorisation where required."},{id:"medical",name:"Medical evidence",reason:"Provide only where required by the current authority."},{id:"police",name:"Police clearance",reason:"Provide only where required by the current authority."}
+ ],commonMistakes:["Using an outdated country guide or fee","Missing employer authorisation reference","Uncertified translation or attestation where required"],notes:["Translation, attestation and notarisation requirements must be checked against current official instructions; not assumed."]}))
+];
+export type RoutineDefinition = {id:string;name:string;description:string;cadence:string;time:string;timezone:"Asia/Dhaka";scopes:string[];accounts:string[];shared:boolean};
+export const ROUTINE_TEMPLATES: RoutineDefinition[] = [
+ {id:"morning-inquiries",name:"Morning Client Inquiry Digest",description:"Sort client inquiries from inbox noise; exclude promotions and security alerts.",cadence:"daily",time:"08:30",timezone:"Asia/Dhaka",scopes:["gmail.read"],accounts:[],shared:false},
+ {id:"visa-leads",name:"Daily Visa Lead Status",description:"Read CRM and calendar data without modifying source records; report stale cases and appointments.",cadence:"daily",time:"09:00",timezone:"Asia/Dhaka",scopes:["crm.read","gmail.read","calendar.read"],accounts:[],shared:false},
+ {id:"guide-watch",name:"Weekly Visa Changes Monitor",description:"Review official country sources and flag guide editions needing verification.",cadence:"weekly:1",time:"09:00",timezone:"Asia/Dhaka",scopes:["web.read","library.read"],accounts:[],shared:true},
+ {id:"candidate-chaser",name:"Candidate Document Chaser",description:"Prepare drafts for missing passports, medicals and permits; never send automatically.",cadence:"weekly:2,5",time:"10:00",timezone:"Asia/Dhaka",scopes:["crm.read","gmail.read","gmail.draft"],accounts:[],shared:false},
+ {id:"booking-followup",name:"Assessment-to-Booking Follow-up",description:"Find completed assessments without a strategy booking and prepare a draft.",cadence:"daily",time:"11:00",timezone:"Asia/Dhaka",scopes:["crm.read","calendar.read","gmail.draft"],accounts:[],shared:false},
+ {id:"weekly-build",name:"Shared Weekly Build Digest",description:"Summarise build/deploy notifications with sensitive data redacted; no invites or posts sent automatically.",cadence:"weekly:0",time:"09:00",timezone:"Asia/Dhaka",scopes:["gmail.read","github.read","deploy.read"],accounts:[],shared:true}
+];
+const SECRET_RE = /\b(?:otp|verification code|password|passcode|session cookie|access token|api key)\b\s*[:=]?\s*\S+|\b\d{4,8}\b(?=\s*(?:is your|otp|verification code))/gi;
+export const redactSensitive = (value:string) => value.replace(SECRET_RE,"[REDACTED]").replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[EMAIL]");
+export type RoutineRun = {routineId:string;ranAt:string;mode:"dry-run";status:"quiet"|"needs-connection"|"ready";summary:string[];decisions:string[]};
+export function dryRunRoutine(r:RoutineDefinition, connectedAccounts:string[]=[]):RoutineRun {
+ const missing=r.accounts.filter(a=>!connectedAccounts.includes(a));
+ return {routineId:r.id,ranAt:new Date().toISOString(),mode:"dry-run",status:missing.length?"needs-connection":"quiet",summary:["Dry run only — no email sent, no CRM row changed, no calendar event created.","Active cases: 0 (no live CRM data supplied).","Quiet-period guard: no qualifying records were provided.",r.shared?"Shared output will apply sensitive-data redaction.":"Output remains private to the workspace."],decisions:missing.length?["Connect an approved account before live execution."]:["Connect CRM / inbox / calendar sources to populate real results."]};
+}
+export function canAutoSubmitPortalAction(action:string):boolean {
+ return !/otp|verification|captcha|payment|accept terms|final submit/i.test(action);
+}
