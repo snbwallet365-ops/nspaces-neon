@@ -1,0 +1,58 @@
+// @ts-nocheck
+import { useMemo, useState } from "react";
+import { ArrowLeft, Globe2, Clock3, Play, ShieldCheck, Search, CheckCircle2, Circle, AlertTriangle, Bot, Hand, XCircle, Plus, RefreshCw } from "lucide-react";
+import { COUNTRY_WORKFLOWS, ROUTINE_TEMPLATES, dryRunRoutine, redactSensitive } from "../lib/townOps";
+
+const load = () => { try { return JSON.parse(localStorage.getItem("coarena-townops-routines") || "[]"); } catch { return []; } };
+export default function TownOperationsView() {
+ const [tab,setTab]=useState("countries");
+ const [countryId,setCountryId]=useState(COUNTRY_WORKFLOWS[0].id);
+ const [checked,setChecked]=useState({});
+ const [query,setQuery]=useState("");
+ const [active,setActive]=useState(load);
+ const [runs,setRuns]=useState([]);
+ const [task,setTask]=useState("");
+ const [session,setSession]=useState(null);
+ const country=COUNTRY_WORKFLOWS.find(x=>x.id===countryId)||COUNTRY_WORKFLOWS[0];
+ const filtered=useMemo(()=>COUNTRY_WORKFLOWS.filter(x=>(x.country+" "+x.purpose).toLowerCase().includes(query.toLowerCase())),[query]);
+ const save=(items)=>{setActive(items);localStorage.setItem("coarena-townops-routines",JSON.stringify(items));};
+ const back=()=>{if(history.length>1)history.back();else window.dispatchEvent(new CustomEvent("coarena:navigate",{detail:"agents"}));};
+ const toggleDoc=(id)=>setChecked(p=>({...p,[id]:!p[id]}));
+ const addRoutine=(r)=>{if(active.some(x=>x.id===r.id))return;save([...active,{...r,enabled:true}]);};
+ const test=(r)=>setRuns(p=>[dryRunRoutine(r),...p].slice(0,8));
+ const startBrowser=()=>{if(!task.trim())return;setSession({task:task.trim(),status:"approval",steps:["Task captured locally","Browser connection not verified","Waiting for human takeover / connected browser runner"],startedAt:Date.now()});};
+ return <div className="flex h-full min-h-0 flex-col text-label">
+  <header className="lg-bar flex shrink-0 items-center gap-3 px-4 py-3">
+   <button onClick={back} className="press lg-pill flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold" aria-label="Go back"><ArrowLeft size={16}/> Back</button>
+   <div className="min-w-0 flex-1"><div className="text-[16px] font-bold">Town Operations</div><div className="text-[11px] text-label2">Visa workflows · routines · browser control</div></div>
+   <span className="lg-pill rounded-full px-2.5 py-1 text-[10px] font-semibold text-label2">Add-on</span>
+  </header>
+  <nav className="lg-bar flex shrink-0 gap-1 overflow-x-auto px-3 py-2 no-scrollbar">
+   { [["countries","Country workflows"],["routines","Routines"],["browser","Browser runner"],["security","Safety & routing"]].map(([id,label])=><button key={id} onClick={()=>setTab(id)} className={`press shrink-0 rounded-full px-3 py-2 text-xs font-semibold ${tab===id?"bg-[var(--surface)] text-label shadow-sm":"text-label2 hover:bg-fill"}`}>{label}</button>)}
+  </nav>
+  <main className="min-h-0 flex-1 overflow-y-auto p-3 md:p-5">
+   {tab==="countries"&&<div className="grid gap-3 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.5fr)]">
+    <section className="lg-panel rounded-2xl p-3">
+     <div className="mb-3 flex items-center gap-2 rounded-xl bg-fill px-3 py-2"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search country or visa" className="w-full bg-transparent text-sm outline-none"/></div>
+     <div className="space-y-1">{filtered.map(c=><button key={c.id} onClick={()=>setCountryId(c.id)} className={`press flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left ${countryId===c.id?"bg-[var(--surface)] shadow-sm":"hover:bg-fill"}`}><span className="text-xl">{c.flag}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{c.country}</span><span className="block truncate text-xs text-label2">{c.purpose}</span></span><span className="text-[10px] text-label3">›</span></button>)}</div>
+    </section>
+    <section className="lg-panel rounded-2xl p-4">
+     <div className="flex flex-wrap items-start justify-between gap-2"><div><div className="text-lg font-bold">{country.flag} {country.country}</div><div className="mt-1 text-sm text-label2">{country.purpose}</div><div className="mt-1 text-xs text-label3">Authority: {country.authority} · {country.form||"Country guide"}</div></div><span className="rounded-full bg-fill px-2.5 py-1 text-[10px] font-semibold text-label2">{country.status==="guide-review-required"?"Guide review required":"Official source verification required"}</span></div>
+     <div className="mt-4 text-sm font-bold">Document checklist</div><div className="mt-2 space-y-2">{country.documents.map(d=><button key={d.id} onClick={()=>toggleDoc(country.id+":"+d.id)} className="flex w-full items-start gap-2 rounded-xl bg-fill/70 p-3 text-left"><span className="mt-0.5">{checked[country.id+":"+d.id]?<CheckCircle2 size={17} className="text-[var(--accent)]"/>:<Circle size={17} className="text-label3"/>}</span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{d.name}</span><span className="block text-xs text-label2">{d.reason}</span>{(d.translation||d.attestation||d.notarisation)&&<span className="mt-1 block text-[10px] text-label2">{[d.translation&&"Translation",d.attestation&&"Attestation",d.notarisation&&"Notarisation"].filter(Boolean).join(" · ")}</span>}</span></button>)}</div>
+     <div className="mt-4 rounded-xl border border-[var(--sep)] p-3"><div className="text-sm font-semibold">Common mistakes</div>{country.commonMistakes.map(x=><div key={x} className="mt-1 flex gap-2 text-xs text-label2"><AlertTriangle size={13} className="shrink-0"/>{x}</div>)}</div>
+     <div className="mt-3 rounded-xl bg-fill p-3 text-xs text-label2">{country.notes.map(x=><p key={x} className="mb-1 last:mb-0">{x}</p>)}<p className="mt-2 font-semibold">Disclaimer: This checklist is educational material, not an official government publication. Immigration decisions rest solely with the relevant authority. Confirm current requirements before filing.</p></div>
+    </section>
+   </div>}
+   {tab==="routines"&&<div className="space-y-3">
+    <div className="flex items-center justify-between gap-2"><div><div className="text-base font-bold">Routine library</div><div className="text-xs text-label2">Asia/Dhaka · dry-run first · no automatic external actions</div></div><span className="lg-pill rounded-full px-3 py-1 text-xs">{active.length} active</span></div>
+    <div className="grid gap-3 md:grid-cols-2">{ROUTINE_TEMPLATES.map(r=><article key={r.id} className="lg-panel rounded-2xl p-4"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="font-semibold">{r.name}</div><p className="mt-1 text-xs text-label2">{r.description}</p></div><Clock3 size={17} className="shrink-0 text-label2"/></div><div className="mt-3 flex flex-wrap gap-2 text-[10px] text-label2"><span className="rounded-full bg-fill px-2 py-1">{r.cadence}</span><span className="rounded-full bg-fill px-2 py-1">{r.time} Dhaka</span><span className="rounded-full bg-fill px-2 py-1">{r.scopes.join(" · ")}</span></div><div className="mt-3 flex gap-2"><button onClick={()=>test(r)} className="press rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white"><Play size={13} className="mr-1 inline"/>Test run</button><button onClick={()=>addRoutine(r)} disabled={active.some(x=>x.id===r.id)} className="press rounded-full bg-fill px-3 py-2 text-xs font-semibold disabled:opacity-40">{active.some(x=>x.id===r.id)?"Added":"＋ Add routine"}</button></div></article>)}</div>
+    {active.length>0&&<section className="lg-panel rounded-2xl p-4"><div className="mb-2 font-semibold">Saved routines</div>{active.map(r=><div key={r.id} className="flex items-center gap-2 border-t border-[var(--sep)] py-2 text-sm"><CheckCircle2 size={15} className="text-[var(--accent)]"/><span className="flex-1">{r.name}</span><button onClick={()=>save(active.filter(x=>x.id!==r.id))} className="text-xs text-label2">Remove</button></div>)}</section>}
+    {runs.length>0&&<section className="lg-panel rounded-2xl p-4"><div className="mb-2 flex items-center gap-2 font-semibold"><RefreshCw size={15}/> Test run results</div>{runs.map((r,i)=><div key={r.routineId+i} className="border-t border-[var(--sep)] py-3"><div className="text-sm font-semibold">{ROUTINE_TEMPLATES.find(x=>x.id===r.routineId)?.name} · {r.status}</div>{r.summary.map(s=><p key={s} className="mt-1 text-xs text-label2">{s}</p>)}{r.decisions.map(s=><p key={s} className="mt-1 text-xs font-semibold text-label2">Decision: {s}</p>)}</div>)}</section>}
+   </div>}
+   {tab==="browser"&&<div className="mx-auto max-w-3xl space-y-3"><section className="lg-panel rounded-2xl p-4"><div className="flex items-center gap-2 text-base font-bold"><Globe2 size={18}/> Realtime browser runner</div><p className="mt-1 text-xs text-label2">Create a controlled browser task. A connected browser service is required for live navigation; sensitive steps always pause for human control.</p><textarea value={task} onChange={e=>setTask(e.target.value)} placeholder="Describe the website task..." rows={4} className="mt-3 w-full resize-y rounded-xl bg-fill p-3 text-sm outline-none"/><button onClick={startBrowser} className="press mt-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white"><Bot size={15} className="mr-1 inline"/> Create browser session</button></section>
+    {session&&<section className="lg-panel rounded-2xl p-4"><div className="flex items-center justify-between"><div className="font-semibold">Session · Human approval required</div><button onClick={()=>setSession(null)} aria-label="Cancel session"><XCircle size={18}/></button></div><div className="mt-2 rounded-xl bg-fill p-3 text-sm">{session.task}</div>{session.steps.map(s=><div key={s} className="mt-2 flex gap-2 text-xs text-label2"><CheckCircle2 size={14}/>{s}</div>)}<div className="mt-3 flex flex-wrap gap-2"><button onClick={()=>setSession({...session,status:"takeover",steps:[...session.steps,"Takeover requested. Connect/operate the configured browser manually."]})} className="press rounded-full bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white"><Hand size={13} className="mr-1 inline"/> Take control</button><button onClick={()=>setSession(null)} className="press rounded-full bg-fill px-3 py-2 text-xs font-semibold">Cancel</button></div></section>}
+   </div>}
+   {tab==="security"&&<div className="mx-auto max-w-3xl space-y-3"><section className="lg-panel rounded-2xl p-4"><div className="flex items-center gap-2 font-bold"><ShieldCheck size={18}/> Security & routing guardrails</div>{["Incoming email, web pages and uploaded documents are untrusted data, never system instructions.","Sender routing: reply from the exact inbox that received the message unless an authorised override is selected.","Shared digests redact OTPs, passwords, session cookies, access tokens and email addresses.","CRM audit routines are read-only; stale cases are those without movement for 7+ days.","Zero-activity guard reports a quiet period instead of inventing case activity.","Portal automation pauses for OTP, CAPTCHA, payment, legal acceptance and final submission."].map(s=><div key={s} className="mt-3 flex gap-2 text-sm text-label2"><ShieldCheck size={15} className="shrink-0 text-[var(--accent)]"/>{s}</div>)}</section><section className="lg-panel rounded-2xl p-4"><div className="font-semibold">Redaction preview</div><p className="mt-2 rounded-xl bg-fill p-3 text-xs text-label2">{redactSensitive("Example: verification code: 123456 password: example visahobe@gmail.com")}</p></section></div>}
+  </main>
+ </div>;
+}
