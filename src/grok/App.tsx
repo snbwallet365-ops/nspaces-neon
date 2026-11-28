@@ -15,6 +15,7 @@ import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
 import AutomationsView from "./components/AutomationsView";
 import OperationsView from "./components/OperationsView";
+import TownOperationsView from "./components/TownOperationsView";
 import { BrowserView, RoutinesView, ConnectionsView, SettingsView } from "./components/Sections";
 
 const useWidth = () => {
@@ -189,6 +190,7 @@ export default function App() {
       case "automations": return <AutomationsView />;
       case "routines": return <RoutinesView />;
       case "operations": return <OperationsView />;
+      case "townops": return <TownOperationsView />;
       case "connections": return <ConnectionsView />;
       case "settings": return <SettingsView />;
       default:
