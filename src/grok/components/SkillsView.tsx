@@ -25,7 +25,7 @@ export default function SkillsView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-24">
-      <LargeTitle title="Skills" sub="Real starter projects and MCP servers you can wire into this workspace. Nothing is marked installed until it is." />
+      <LargeTitle title="Skills" sub="Starter projects and MCP servers." />
       <div className="mx-auto w-full max-w-[900px] px-4">
 
       {ORDER.map((cat) => {

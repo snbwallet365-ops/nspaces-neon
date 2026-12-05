@@ -97,7 +97,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-10">
-      <LargeTitle title="Computer & Browser" sub="Watch agents browse in real time — click the screen to take control. On wide screens it opens beside the chat." />
+      <LargeTitle title="Computer & Browser" sub="Live browser. Tap the screen to take control." />
       <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 md:mx-7">
         <button onClick={() => { onOpenBot(botId || "browser"); useRuntime.getState().set({ rightOpen: true, rightTab: "browser" }); }}
           className="press lg-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#007aff]">
@@ -132,7 +132,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         </div>
       </Sheet>
 
-      <Group header="Ask the browser anything" className="mx-4 md:mx-7" footer="Type any task at any time — the agent drives the real browser and reports back here.">
+      <Group header="Ask the browser anything" className="mx-4 md:mx-7" footer="Any task, any time. The agent drives the browser.">
         <form onSubmit={(e) => { e.preventDefault(); const t = ask.trim(); if (!t) return; const b = browserBots[0]; if (b) { runBot(b.id, t); onOpenBot(b.id); } setAsk(""); }} className="flex items-center gap-2 px-3 py-2">
           <Sparkles size={18} className="text-[#007aff]" />
           <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. Open the Fiji immigration site and list the work permit steps" className={inputCls} />
@@ -159,7 +159,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         </div>
       </Group>
 
-      <Group header="Playwright · real browser profile" className="mx-4 md:mx-7" footer="Runs a real Chromium with a saved profile, so logins stay between runs.">
+      <Group header="Playwright · real browser profile" className="mx-4 md:mx-7" footer="Real Chromium, logins kept between runs.">
         <form onSubmit={async (e) => { e.preventDefault(); const u = pwUrl.trim(); if (!u) return; setPwBusy(true); setPwOut(null); setPwErr("");
           try {
             const st = await fetch("/api/cloud-browser", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start" }) }).then((r) => r.json());
@@ -546,14 +546,14 @@ export function ConnectionsView() {
         <BrowserKeyCard />
 
         <div id="ai-keys" />
-        <Group header="Other providers" footer="Nspaces is already connected. Add another key only if an agent needs it.">
+        <Group header="Other providers" footer="Nspaces is connected. Add a key only if needed.">
           {(Object.keys(PROVIDERS) as Provider[]).filter((p) => p !== "coarena").map((p) => <KeyRow key={p} p={p} />)}
         </Group>
       </div>
 
       <ServerCard />
       <div className="px-4 md:px-7">
-        <Group footer="If a provider blocks direct browser requests (CORS), route calls through your local server.">
+        <Group footer="Blocked by CORS? Route calls through the server.">
           <Field label="Server URL"><input value={settings.server.url} onChange={(e) => setSettings((s) => ({ ...s, server: { ...s.server, url: e.target.value } }))} className={inputCls} /></Field>
           <Row title="Route API calls through local server" right={<Toggle on={settings.server.useProxy} onChange={(v) => setSettings((s) => ({ ...s, server: { ...s.server, useProxy: v } }))} />} />
         </Group>
@@ -571,7 +571,7 @@ export function ConnectionsView() {
           </Group>
           <button disabled={wa.phone.length < 8} onClick={() => { setWa({ connected: true }); window.open(`https://wa.me/${wa.phone}?text=${encodeURIComponent("✅ Nspaces Agent is connected to this WhatsApp.")}`, "_blank"); toast("WhatsApp connected"); }}
             className="press mb-7 w-full rounded-[14px] bg-[#25d366] py-3.5 text-[17px] font-semibold text-white disabled:opacity-40">One-tap connect & send test</button>
-          <Group header="Optional · WhatsApp Cloud API" footer="For fully automatic sending (no tap), add a Meta WhatsApp Cloud API token and Phone Number ID from developers.facebook.com.">
+          <Group header="Optional · WhatsApp Cloud API" footer="Add a Meta token for automatic sending.facebook.com.">
             <Field label="Token"><input type="password" value={wa.token} onChange={(e) => { setWa({ token: e.target.value.trim() }); setWaTest("idle"); setWaMsg(""); }} placeholder="EAAG…" className={inputCls} /></Field>
             <Field label="Phone ID"><input value={wa.phoneNumberId} onChange={(e) => { setWa({ phoneNumberId: e.target.value.trim() }); setWaTest("idle"); setWaMsg(""); }} placeholder="1234567890" className={inputCls} /></Field>
             <Row icon={<CheckCircle2 size={17} />} iconBg={waTest === "ok" ? "#34c759" : "#8e8e93"}
@@ -636,11 +636,11 @@ export function SettingsView() {
           <Field label="Your name"><input value={settings.userName} onChange={(e) => set({ userName: e.target.value })} className={inputCls} /></Field>
         </Group>
 
-        <Group header="My stuff · people & access" footer="Add a teammate by email, make them co-admin, choose what they see and whether they can open and control your devices. Changes sync in real time."><div className="p-3"><TeamAccess /></div></Group>
+        <Group header="My stuff · people & access" footer="Add a teammate, make them co-admin, pick what they see."><div className="p-3"><TeamAccess /></div></Group>
 
-        <Group header="Access control" footer="Super Admin only: eye toggles decide which areas each seat sees, live across tabs."><AccessControl /></Group>
+        <Group header="Access control" footer="Super Admin: show or hide areas per seat."><AccessControl /></Group>
 
-      <Group header="Nspaces AI · Free Model API" footer="One key powers every agent. Models load live from /v1/models; you can override the model per agent from the chat header.">
+      <Group header="Nspaces AI · Free Model API" footer="One key powers every agent.">
           <Row icon={<KeyRound size={17} />} iconBg="#0a84ff" title={settings.keys.coarena ? "API key connected" : "Workspace key active"} subtitle={settings.keys.coarena ? `${settings.keys.coarena.slice(0, 6)}…${settings.keys.coarena.slice(-4)} · one key for all agents` : "COARENA_API_KEY on the server · nothing stored in the app"}
             right={<a href="#/connections" onClick={(e) => { e.preventDefault(); useRuntime.getState().set({ drawer: false }); window.dispatchEvent(new CustomEvent("coarena:navigate", { detail: "connections" })); }} className="rounded-full bg-[#007aff] px-3 py-1.5 text-[13px] font-semibold text-white">Manage</a>} />
           <Row icon={<Sparkles size={17} />} iconBg="#5e5ce6" title="Model catalogue" subtitle={`${models.length} model${models.length === 1 ? "" : "s"} available · ${models[0] ?? "—"}`}
@@ -649,7 +649,7 @@ export function SettingsView() {
             onClick={() => window.dispatchEvent(new CustomEvent("coarena:navigate", { detail: "connections" }))} chevron />
         </Group>
 
-        <Group header="Appearance & language" footer="Agents always reply in the selected language — the Brain remembers this permanently. Long questions get long, detailed answers.">
+        <Group header="Appearance & language" footer="Agents reply in your chosen language.">
           <div className="px-4 py-3"><div className="mb-2 text-[15px]">Theme · ⌘J</div><Segmented value={settings.theme} onChange={(v) => set({ theme: v })} options={[{ value: "light", label: "☀️ Light" }, { value: "dark", label: "🌙 Dark" }]} /></div>
           <div className="px-4 py-3"><div className="mb-2 text-[15px]">Reply language</div><Segmented value={settings.language} onChange={(v) => set({ language: v })} options={[{ value: "bn", label: "বাংলা" }, { value: "en", label: "English" }, { value: "auto", label: "Auto" }]} /></div>
           <Row title="Smart answer length" subtitle="Short questions → short; long questions → long" right={<Toggle on={settings.adaptive} onChange={(v) => set({ adaptive: v })} />} />
@@ -752,7 +752,7 @@ export function RemoteView() {
   return (
     <div className="pb-24">
       <LargeTitle title="Remote devices" subtitle="Watch another PC, phone or tablet live, AnyDesk style" />
-      <Group header="Add a device" className="mx-4 md:mx-7" footer="Create a code, open its link on the other device and allow screen capture. Tap the screen to click there, type to send keys. Turn Control off to make it view only.">
+      <Group header="Add a device" className="mx-4 md:mx-7" footer="Open the link on the other device, then tap to control.">
         <form onSubmit={(e) => { e.preventDefault(); void create(); }} className="flex items-center gap-2 px-3 py-2">
           <MonitorSmartphone size={18} className="text-[#ff375f]" />
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Device name, e.g. Office PC or iPhone" className={inputCls} />
@@ -794,7 +794,7 @@ export function RemoteView() {
         ))}
       </Group>
 
-      <Group header="Cloud desktop · full control" className="mx-4 md:mx-7" footer="A real remote desktop: tap the screen to click there, type text or press keys. This is live, not a mock.">
+      <Group header="Cloud desktop · full control" className="mx-4 md:mx-7" footer="Real remote desktop. Tap to click, type to send keys.">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <button onClick={async () => { setCtlBusy("start"); try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start" }) }).then((x) => x.json()); if (r.id) { setCtlId(r.id); setCtlLog((l) => ["Desktop started", ...l].slice(0, 6)); } else setCtlLog((l) => [String(r.error || "start failed"), ...l].slice(0, 6)); } finally { setCtlBusy(""); } }} disabled={ctlBusy === "start"} className="press rounded-full bg-[#ff375f] px-3.5 py-2 text-[13.5px] font-semibold text-white disabled:opacity-50">
             {ctlBusy === "start" ? "Starting…" : ctlId ? "Restart desktop" : "Start desktop"}

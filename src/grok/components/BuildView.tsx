@@ -82,7 +82,7 @@ export default function BuildView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-24">
-      <LargeTitle title="Build" sub="Describe an app in one prompt. It builds, previews and commits to your repo." />
+      <LargeTitle title="Build" sub="One prompt. It builds, previews and commits." />
       <div className="px-4 md:px-7">
         <Group header="What should it build?">
           <div className="p-3">
@@ -108,7 +108,7 @@ export default function BuildView() {
           </div>
         </Group>
 
-        <Group header="Push to" footer="The app is committed straight to the repo branch, so GitHub stays in sync.">
+        <Group header="Push to" footer="Committed to your repo, always in sync.">
           <div className="flex items-center gap-2 p-3">
             <select value={repoKey} onChange={(e) => setRepoKey(e.target.value)} className="h-10 min-w-0 flex-1 rounded-full bg-fill px-3 text-[15px] font-medium text-label outline-none">
               {repos.map((r) => <option key={r.full} value={`${r.owner}/${r.name}|${r.branch}`}>{r.name}</option>)}

@@ -396,3 +396,49 @@ select:focus, select:focus-visible, [contenteditable]:focus, [contenteditable]:f
 .title-glow { position: relative; }
 .title-glow::after { content: ""; position: absolute; left: 0; bottom: -3px; height: 3px; width: 56px; border-radius: 999px; background: linear-gradient(90deg,#007aff,#5e5ce6 45%,#ff375f); animation: glowPulse 3.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .page-in, .bubble-in { animation: none; } .typing-caret::after { animation: none; } }
+
+/* ---------- Dark mode for every section + liquid glass polish ---------- */
+/* Sections mix Apple-style translucent utilities; in dark mode they must stay
+   legible instead of turning into white cards on a black page. */
+.dark [class*="bg-white/"],
+.dark [class*="bg-white "],
+.dark .bg-white {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+.dark [class*="bg-black/"],
+.dark .bg-black {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+.dark [class*="border-black/"],
+.dark [class*="divide-black/"] > * {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark .divide-black\/5 > * { border-color: rgba(255,255,255,.1) !important; }
+.dark [class*="shadow-[inset_0_-0.5px_0_"] { box-shadow: inset 0 -0.5px 0 rgba(255,255,255,.1) !important; }
+.dark .text-\[\#248a3d\] { color: #4ade80 !important; }
+.dark .text-\[\#a05a00\] { color: #fbbf24 !important; }
+.dark .text-\[\#c4271d\] { color: #ff8a80 !important; }
+.dark input, .dark textarea, .dark select { color: var(--label); }
+.dark ::placeholder { color: var(--label3); }
+
+/* Real liquid glass: deeper blur, saturated colours, soft inner highlight. */
+.lg-card, .lg-panel {
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+}
+aside.lg-panel, .lg-card { border: 0.5px solid rgba(255, 255, 255, 0.45); }
+.dark aside.lg-panel, .dark .lg-card { border-color: rgba(255, 255, 255, 0.09); }
+.glass, .glass-white, .browser-frame {
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+}
+
+/* Every button feels alive and never draws a focus ring. */
+button, [role="button"], a {
+  transition: transform .18s cubic-bezier(.19,1,.22,1), background-color .18s ease, opacity .18s ease, box-shadow .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active, [role="button"]:active { transform: scale(.965); }
+button:focus, button:focus-visible, a:focus, a:focus-visible,
+input:focus, textarea:focus, select:focus { outline: none !important; box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { button:active, [role="button"]:active { transform: none; } }
