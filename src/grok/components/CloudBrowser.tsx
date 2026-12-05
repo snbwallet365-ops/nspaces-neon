@@ -7,7 +7,11 @@ import { CheckCircle2, CircleDot, Loader2, Play, RotateCcw, Search, ShieldCheck,
  * into the panel at its native size (no zoom, no crop). The API key never
  * reaches the client — the server mints a short-lived capability URL.
  */
+import { VISA_COUNTRIES } from "../visaCountries";
+
 export default function CloudBrowser({ botName }: { botName?: string }) {
+  const [countryQ, setCountryQ] = useState("Maldives");
+  const [pickOpen, setPickOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [id, setId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -80,15 +84,25 @@ export default function CloudBrowser({ botName }: { botName?: string }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto px-2 py-1.5 shadow-[inset_0_-0.5px_0_var(--sep)]">
-        <select
-          value={country}
-          onChange={(e) => setCountry(e.target.value)}
-          className="h-8 shrink-0 rounded-full bg-fill px-2.5 text-[12.5px] font-medium text-label outline-none"
-        >
-          {["Maldives", "Serbia", "Australia", "Saudi Arabia", "UAE", "Singapore"].map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
+        <div className="relative shrink-0">
+          <input
+            value={countryQ}
+            onChange={(e) => { setCountryQ(e.target.value); setPickOpen(true) }}
+            onFocus={() => setPickOpen(true)}
+            placeholder={country}
+            className="h-8 w-[132px] rounded-full bg-fill px-2.5 text-[12.5px] font-medium text-label outline-none"
+          />
+          {pickOpen && (
+            <div className="absolute left-0 top-9 z-30 max-h-[220px] w-[190px] overflow-y-auto rounded-[12px] bg-surface p-1 shadow-xl ring-1 ring-black/5">
+              {VISA_COUNTRIES.filter((c) => c.name.toLowerCase().includes(countryQ.toLowerCase())).slice(0, 60).map((c) => (
+                <button key={c.name} onClick={() => { setCountry(c.name); setCountryQ(c.name); setPickOpen(false) }} className="press flex w-full items-center justify-between rounded-[8px] px-2 py-1.5 text-left text-[12.5px] hover:bg-fill">
+                  <span className="truncate">{c.name}</span>
+                  {!c.check && <span className="ml-1 shrink-0 text-[10px] text-label3">search</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button onClick={() => automate("check")} disabled={busy} className="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-fill px-2.5 text-[12.5px] font-semibold text-label disabled:opacity-40">
           <Search size={13} /> Check status
         </button>

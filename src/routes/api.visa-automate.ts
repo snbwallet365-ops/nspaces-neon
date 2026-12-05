@@ -68,7 +68,10 @@ export const Route = createFileRoute('/api/visa-automate')({
           const body = (await request.json()) as { action?: string; country?: string; url?: string; ref?: string }
           const action = String(body.action || 'check')
           const country = String(body.country || 'Maldives')
-          const portal = PORTALS.find((p) => p.country.toLowerCase() === country.toLowerCase()) ?? PORTALS[0]
+          const known = PORTALS.find((p) => p.country.toLowerCase() === country.toLowerCase())
+          const search = (mode: 'check' | 'apply') =>
+            `https://www.google.com/search?q=${encodeURIComponent(country + (mode === 'apply' ? ' official visa application portal' : ' official visa status check portal'))}`
+          const portal = known ?? { country, check: search('check'), apply: search('apply') }
           const target = String(body.url || (action === 'apply' ? portal.apply : portal.check))
 
           const c = client()

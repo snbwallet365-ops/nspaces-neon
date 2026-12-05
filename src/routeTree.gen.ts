@@ -21,6 +21,7 @@ import { Route as ApiGitRouteImport } from './routes/api.git'
 import { Route as ApiGithubRouteImport } from './routes/api.github'
 import { Route as ApiMembersRouteImport } from './routes/api.members'
 import { Route as ApiPdfRouteImport } from './routes/api.pdf'
+import { Route as ApiPreviewRouteImport } from './routes/api.preview'
 import { Route as ApiRemoteRouteImport } from './routes/api.remote'
 import { Route as ApiSearchRouteImport } from './routes/api.search'
 import { Route as ApiVisaAutomateRouteImport } from './routes/api.visa-automate'
@@ -91,6 +92,11 @@ const ApiPdfRoute = ApiPdfRouteImport.update({
   path: '/api/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPreviewRoute = ApiPreviewRouteImport.update({
+  id: '/api/preview',
+  path: '/api/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiRemoteRoute = ApiRemoteRouteImport.update({
   id: '/api/remote',
   path: '/api/remote',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/api/github': typeof ApiGithubRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/preview': typeof ApiPreviewRoute
   '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/api/github': typeof ApiGithubRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/preview': typeof ApiPreviewRoute
   '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/api/github': typeof ApiGithubRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/preview': typeof ApiPreviewRoute
   '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/api/github'
     | '/api/members'
     | '/api/pdf'
+    | '/api/preview'
     | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/api/github'
     | '/api/members'
     | '/api/pdf'
+    | '/api/preview'
     | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/api/github'
     | '/api/members'
     | '/api/pdf'
+    | '/api/preview'
     | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
@@ -299,6 +311,7 @@ export interface RootRouteChildren {
   ApiGithubRoute: typeof ApiGithubRoute
   ApiMembersRoute: typeof ApiMembersRoute
   ApiPdfRoute: typeof ApiPdfRoute
+  ApiPreviewRoute: typeof ApiPreviewRoute
   ApiRemoteRoute: typeof ApiRemoteRoute
   ApiSearchRoute: typeof ApiSearchRoute
   ApiVisaAutomateRoute: typeof ApiVisaAutomateRoute
@@ -397,6 +410,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/preview': {
+      id: '/api/preview'
+      path: '/api/preview'
+      fullPath: '/api/preview'
+      preLoaderRoute: typeof ApiPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/remote': {
       id: '/api/remote'
       path: '/api/remote'
@@ -493,6 +513,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGithubRoute: ApiGithubRoute,
   ApiMembersRoute: ApiMembersRoute,
   ApiPdfRoute: ApiPdfRoute,
+  ApiPreviewRoute: ApiPreviewRoute,
   ApiRemoteRoute: ApiRemoteRoute,
   ApiSearchRoute: ApiSearchRoute,
   ApiVisaAutomateRoute: ApiVisaAutomateRoute,

@@ -53,6 +53,99 @@ function ServerCard() {
 }
 
 // ---------------- Browser ----------------
+/**
+ * A real browser you pair with a code, exactly like Remote devices.
+ * Generate a code, open its link on any host (PC, phone, tablet, server), and that
+ * host's live screen appears here — click, type and it really acts on that host.
+ */
+function BrowserHost() {
+  const [code, setCode] = useState("");
+  const [join, setJoin] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [frame, setFrame] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [typed, setTyped] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const link = (c: string) => `${location.origin}/remote/${c}`;
+
+  const generate = async () => {
+    setBusy("gen");
+    try {
+      const r = await fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", name: "Browser host", allowControl: true }) }).then((x) => x.json());
+      if (r.code) { setCode(r.code); setOpen(r.code); }
+    } finally { setBusy(""); }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/remote?action=frame&code=${encodeURIComponent(open)}`, { cache: "no-store" }).then((x) => x.json());
+        if (!alive) return;
+        if (r?.frame) { setFrame(r.frame); setLive(true); } else setLive(false);
+      } catch { /* keep last frame */ }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 1100);
+    return () => { alive = false; clearInterval(t); };
+  }, [open]);
+
+  const send = (event: Record<string, any>) => {
+    if (!open) return;
+    void fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "input", code: open, event }) }).catch(() => undefined);
+  };
+
+  return (
+    <Group header="Pair a real browser" className="mx-4 md:mx-7" footer="Generate a code, open its link on the host, then the screen streams here live.">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button onClick={() => void generate()} disabled={busy === "gen"} className="press rounded-full bg-[#007aff] px-3.5 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40">{busy === "gen" ? "Generating…" : "Generate code"}</button>
+        {code && (
+          <>
+            <span className="rounded-[10px] bg-fill px-2.5 py-1 font-mono text-[15px] font-bold tracking-widest">{code}</span>
+            <button onClick={() => { void navigator.clipboard?.writeText(link(code)); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">{copied ? "Copied" : "Copy link"}</button>
+          </>
+        )}
+      </div>
+      <div className="flex items-center gap-2 px-3 pb-2">
+        <input value={join} onChange={(e) => setJoin(e.target.value.toUpperCase())} placeholder="Enter a code, e.g. 9H3DZW" className={inputCls} />
+        <button onClick={() => { const c = join.trim().split("/").pop()?.toUpperCase() || ""; if (c) { setFrame(null); setOpen(c); } }} disabled={!join.trim()} className="press rounded-full bg-[#34c759] px-3.5 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40">Connect</button>
+      </div>
+      {open && (
+        <>
+          <div className="relative mx-3 mb-2 overflow-hidden rounded-[16px] border border-sep bg-white dark:bg-black">
+            {frame ? (
+              <img
+                src={frame}
+                alt="Paired browser"
+                className="w-full"
+                onClick={(e) => {
+                  const r = (e.target as HTMLImageElement).getBoundingClientRect();
+                  send({ t: "click", x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+                }}
+              />
+            ) : (
+              <div className="flex h-40 flex-col items-center justify-center gap-1 text-[12.5px] text-label2">
+                <span>Waiting for {open}…</span>
+                <span className="text-label3">Open {link(open)} on the host and allow screen share</span>
+              </div>
+            )}
+            <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-[10.5px] font-semibold text-white">
+              <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-[#34c759]" : "bg-[#ff9500]"}`} />{live ? "live" : "waiting"} · {open}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { send({ t: "key", key: typed }); setTyped(""); } }} placeholder="Type on the host, Enter to send" className={inputCls} />
+            <button onClick={() => send({ t: "key", key: "Enter" })} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">Return</button>
+          </div>
+        </>
+      )}
+    </Group>
+  );
+}
+
 export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) => void; onNewBot?: (preset?: any) => void }) {
   const sessions = useStore((s) => s.sessions);
   const bots = useStore((s) => s.bots);
@@ -109,20 +202,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         </button>
         <span className="text-[12px] text-label2">Split view · drag the divider to resize</span>
       </div>
-      <div className="mx-4 mb-3 md:mx-7">
-        <div className="browser-frame overflow-hidden rounded-[22px] bg-[var(--surface)] shadow-[0_18px_50px_-24px_rgba(11,18,48,.45)]">
-          <div className="flex h-8 items-center gap-1.5 border-b border-sep px-3">
-            <span className="h-2 w-2 rounded-full bg-[#ff5f57]" />
-            <span className="h-2 w-2 rounded-full bg-[#febc2e]" />
-            <span className="h-2 w-2 rounded-full bg-[#28c840]" />
-            <span className="ml-2 min-w-0 flex-1 truncate text-[13px] text-label2">Live browser</span>
-            <button onClick={() => setLiveFull(true)} className="press grid h-6 w-6 place-items-center rounded-full text-label2" title="Full screen">
-              <Maximize2 size={13} />
-            </button>
-          </div>
-          <LiveScreen interactive fill />
-        </div>
-      </div>
+      <BrowserHost />
 
       <Sheet open={liveFull} onClose={() => setLiveFull(false)} title="Live browser" size="full">
         <div className="flex h-full min-h-0 flex-col">
@@ -544,6 +624,27 @@ export function ConnectionsView() {
           {wa.connected ? <Pill color="#34c759" onClick={() => setWaOpen(true)}>Manage</Pill> : <button onClick={() => setWaOpen(true)} className="press rounded-full bg-[#25d366] px-4 py-2 text-[14px] font-semibold text-white">Connect</button>}
         </div>
         <BrowserKeyCard />
+
+        {/* One click straight into the Google apps you already use. */}
+        <Group header="Google" footer="One tap opens the real app in a new tab. Connect once, stay signed in.">
+          {[
+            { name: "Gmail", host: "mail.google.com", url: "https://mail.google.com/mail/u/0/#inbox", color: "#ea4335", note: "Inbox" },
+            { name: "Google Drive", host: "drive.google.com", url: "https://drive.google.com/drive/my-drive", color: "#fbbc04", note: "My Drive" },
+            { name: "Google Docs", host: "docs.google.com", url: "https://docs.google.com/document/u/0/", color: "#4285f4", note: "Documents" },
+            { name: "Google Sheets", host: "sheets.google.com", url: "https://docs.google.com/spreadsheets/u/0/", color: "#34a853", note: "Sheets" },
+            { name: "Google Calendar", host: "calendar.google.com", url: "https://calendar.google.com/calendar/u/0/r", color: "#007aff", note: "Schedule" },
+          ].map((g) => (
+            <div key={g.name} className="flex items-center gap-3 py-2.5 shadow-[inset_0_-0.5px_0_var(--sep)]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[15px] font-bold text-white" style={{ background: g.color }}>{g.name.slice(0, 1)}</span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15.5px] font-semibold">{g.name}</div>
+                <div className="truncate text-[12.5px] text-label2">{g.note} · {g.host}</div>
+              </div>
+              <button onClick={() => window.open(g.url, "_blank", "noopener")} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">Open</button>
+              <button onClick={() => { window.open(g.url, "_blank", "noopener"); toast(`${g.name} opened — sign in once and it stays connected`); }} className="press rounded-full bg-[#007aff] px-3 py-1.5 text-[12.5px] font-semibold text-white">Connect</button>
+            </div>
+          ))}
+        </Group>
 
         <div id="ai-keys" />
         <Group header="Other providers" footer="Nspaces is connected. Add a key only if needed.">

@@ -37,6 +37,9 @@ export default function ReposView() {
   const [checkingLive, setCheckingLive] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishNote, setPublishNote] = useState("");
+  const [fullApp, setFullApp] = useState(false);
+  const [useProxy, setUseProxy] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const checkLive = async (list: Repo[]) => {
     setCheckingLive(true);
@@ -73,11 +76,14 @@ export default function ReposView() {
     /* eslint-disable-next-line */
   }, []);
 
+  const previewSrc = useProxy ? `/api/preview?url=${encodeURIComponent(liveUrl)}` : liveUrl;
+
   const probe = async (url: string) => {
     setProbing(true);
     try {
       const d = await call({ action: "probe", account, url });
       setLiveStatus({ status: d.status || 0, title: d.title || "", embeddable: d.embeddable !== false });
+      if (d.embeddable === false) setUseProxy(true);
     } catch { setLiveStatus(null); } finally { setProbing(false); }
   };
 
@@ -182,6 +188,14 @@ export default function ReposView() {
   const shownFiles = useMemo(() => files.filter((f) => !fileQ.trim() || f.path.toLowerCase().includes(fileQ.trim().toLowerCase())).slice(0, 300), [files, fileQ]);
   const liveOn = !!liveStatus && liveStatus.status >= 200 && liveStatus.status < 400;
 
+  // Keep the app itself live: quietly reload the preview so edits and deploys show up.
+  useEffect(() => {
+    if (tab !== "live" || path !== null || !repo || !liveOn || !autoRefresh) return;
+    const id = setInterval(() => setFrameKey((k) => k + 1), 25000);
+    return () => clearInterval(id);
+    /* eslint-disable-next-line */
+  }, [tab, path, repo, liveOn, autoRefresh, liveUrl]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {!repo && (
@@ -251,7 +265,8 @@ export default function ReposView() {
 
       {repo && (
         <div className="repo-page fixed inset-0 z-40 flex flex-col bg-surface">
-          <div className="flex h-[52px] shrink-0 items-center gap-2 px-4 shadow-[inset_0_-0.5px_0_var(--sep)]">
+          {!fullApp && (
+          <div className="lg-bar flex h-[52px] shrink-0 items-center gap-2 px-4">
             <button onClick={() => { setRepo(null); setPath(null); setLiveStatus(null); try { if (location.hash.startsWith("#repo/")) window.history.back(); } catch { /* ignore */ } }} className="press flex h-8 w-8 items-center justify-center rounded-full text-label2 hover:bg-fill"><ArrowLeft size={17} /></button>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[16px] font-semibold">{repo.full}</div>
@@ -261,7 +276,8 @@ export default function ReposView() {
               {publishing ? <Loader2 size={13} className="animate-spin" /> : <Rocket size={13} />} Publish
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+          )}
+          <div className={tab === "live" && path === null ? "min-h-0 flex-1 overflow-hidden" : "min-h-0 flex-1 overflow-y-auto px-4 pb-8"}>
             {err && <div className="mt-3 rounded-[12px] bg-[#ff3b30]/10 p-3 text-[12.5px] text-[#ff3b30]">{err}</div>}
             {done && <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#34c759]/12 p-3 text-[12.5px] text-[#248a3d]"><Check size={14} /> Committed to {repo.branch}</div>}
             {publishNote && <div className="mt-2 text-[11.5px] text-label2">{publishNote}</div>}
@@ -274,34 +290,58 @@ export default function ReposView() {
             </div>
 
             {tab === "live" && !path && (
-              <div className="mt-3">
-                <div className="flex items-center gap-2 pb-2">
-                  <span className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${liveOn ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-[#ff9500]/15 text-[#a05a00]"}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${liveOn ? "bg-[#34c759]" : "bg-[#ff9500]"}`} />
-                    {probing ? "checking" : liveOn ? `live · ${liveStatus?.status}` : "not reachable"}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-label3">{liveUrl.replace(/^https?:\/\//, "")}</span>
-                  <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press flex h-7 w-7 items-center justify-center rounded-full text-label2 hover:bg-fill"><RefreshCw size={14} /></button>
-                  <button onClick={() => window.open(liveUrl, "_blank")} className="press flex h-7 w-7 items-center justify-center rounded-full text-label2 hover:bg-fill"><ExternalLink size={14} /></button>
+              <div className="flex h-full min-h-0 flex-col">
+                <div className="relative min-h-0 flex-1 bg-white dark:bg-black">
+                  <iframe
+                    key={`${frameKey}-${useProxy ? "p" : "d"}-${previewSrc}`}
+                    src={previewSrc}
+                    title={`${repo.name} live`}
+                    className="h-full w-full border-0 bg-white"
+                    loading="eager"
+                    referrerPolicy="no-referrer"
+                    allow="clipboard-read; clipboard-write; fullscreen"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 p-2">
+                    <div className="pointer-events-auto lg-pill flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5">
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${liveOn ? "bg-[#34c759]" : "bg-[#ff9500]"}`} />
+                      <span className="truncate text-[11.5px] font-semibold">{probing ? "checking" : liveOn ? "live" : "offline"}</span>
+                      <span className="hidden max-w-[180px] truncate text-[11px] text-label3 sm:block">{liveUrl.replace(/^https?:\/\//, "")}</span>
+                      <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press flex h-6 w-6 items-center justify-center rounded-full hover:bg-fill"><RefreshCw size={13} /></button>
+                      <button onClick={() => setUseProxy((v) => !v)} title="Full display mode" className={`press flex h-6 items-center rounded-full px-2 text-[10.5px] font-semibold ${useProxy ? "bg-[#007aff] text-white" : "bg-fill text-label2"}`}>full</button>
+                      <button onClick={() => setAutoRefresh((v) => !v)} className={`press flex h-6 items-center rounded-full px-2 text-[10.5px] font-semibold ${autoRefresh ? "bg-[#34c759]/20 text-[#248a3d]" : "bg-fill text-label2"}`}>{autoRefresh ? "auto" : "paused"}</button>
+                      <button onClick={() => window.open(liveUrl, "_blank")} className="press flex h-6 w-6 items-center justify-center rounded-full hover:bg-fill"><ExternalLink size={13} /></button>
+                      <button onClick={() => setFullApp(true)} className="press flex h-6 w-6 items-center justify-center rounded-full hover:bg-fill"><MonitorPlay size={13} /></button>
+                    </div>
+                  </div>
+                  {fullApp && (
+                    <button onClick={() => setFullApp(false)} className="press lg-pill absolute bottom-4 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full"><ArrowLeft size={17} /></button>
+                  )}
                 </div>
-                {liveStatus && !liveStatus.embeddable && (
-                  <div className="mb-2 flex items-start gap-2 rounded-[12px] bg-[#ff9500]/12 p-2.5 text-[11.5px] leading-snug text-[#a05a00]">
-                    <TriangleAlert size={14} className="mt-0.5 shrink-0" /> This site blocks embedding. Open it in a new tab to see it live.
+                {!fullApp && (
+                  <div className="shrink-0 px-4 pb-4 pt-2">
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => setTab("files")} className="press flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]"><FileCode2 size={14} /> Files · {files.length}</button>
+                      <button onClick={newFile} className="press flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]"><FilePlus2 size={14} /> New file</button>
+                      <div className="flex-1" />
+                      <button onClick={() => setFullApp(true)} className="press rounded-full bg-[#007aff] px-3 py-1.5 text-[12.5px] font-semibold text-white">Open full app</button>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://your-deploy.vercel.app" className="h-9 min-w-0 flex-1 rounded-[12px] bg-fill px-3 text-[12.5px] outline-none" />
+                      <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">Load</button>
+                    </div>
                   </div>
                 )}
-                <div className="overflow-hidden rounded-[16px] border border-sep bg-white">
-                  <iframe key={frameKey} src={liveUrl} title={`${repo.name} live`} className="h-[58vh] w-full bg-white" loading="lazy" referrerPolicy="no-referrer" />
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://your-deploy.vercel.app" className="h-9 min-w-0 flex-1 rounded-[12px] bg-fill px-3 text-[12.5px] outline-none" />
-                  <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">Load</button>
-                </div>
-                <button onClick={() => { setTab("files"); }} className="press mt-3 w-full rounded-[14px] bg-fill py-2.5 text-[13px] font-semibold text-[#007aff]">Edit this repo's files</button>
               </div>
             )}
 
             {tab === "files" && !path && (
               <>
+                <div className="flex items-center gap-1.5 pt-3">
+                  <button onClick={() => setTab("live")} className="press flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]"><MonitorPlay size={14} /> Live app</button>
+                  <span className="flex items-center gap-1.5 rounded-full bg-[#007aff] px-3 py-1.5 text-[12.5px] font-semibold text-white"><FileCode2 size={14} /> Files · {files.length}</span>
+                  <div className="flex-1" />
+                  <button onClick={newFile} className="press flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]"><FilePlus2 size={14} /> New</button>
+                </div>
                 <div className="sticky top-0 z-10 bg-surface pb-2 pt-3">
                   <div className="flex items-center gap-2 rounded-[14px] bg-fill px-3">
                     <Search size={15} className="text-label2" />
@@ -330,6 +370,7 @@ export default function ReposView() {
                     <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="path/to/new-file.ts" className="h-8 min-w-0 flex-1 rounded-[10px] bg-fill px-2.5 font-mono text-[12px] outline-none" />
                   )}
                   <button onClick={() => { setPath(null); setDone(null); }} className="press shrink-0 text-[12.5px] font-semibold text-[#007aff]">Files</button>
+                  <button onClick={() => { setPath(null); setTab("live"); setFrameKey((k) => k + 1); }} className="press shrink-0 text-[12.5px] font-semibold text-[#007aff]">Live</button>
                   {sha && <button onClick={() => removeFile(path)} className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#ff3b30] hover:bg-[#ff3b30]/10"><Trash2 size={14} /></button>}
                 </div>
                 <textarea

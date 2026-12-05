@@ -154,13 +154,6 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               <div className="relative"><div className="absolute inset-0 scale-150 rounded-full blur-2xl" style={{ background: bot.color, opacity: 0.25 }} /><BotAvatar shape={bot.shape} color={bot.color} status={bot.status} size={92} /></div>
               <div className="mt-5 text-[28px] font-bold tracking-tight">{bot.name}</div>
               <div className="mt-1 max-w-sm text-[15px] text-label2">{bot.title} · {PROVIDERS[bot.provider].label}{bot.agentId ? " Agent" : ""}</div>
-              <div className="mt-5 flex w-full max-w-sm flex-col gap-2">
-                {SUGGESTIONS.map((sug) => (
-                  <button key={sug} onClick={() => send(sug)} className="press rounded-[14px] bg-surface px-3.5 py-2.5 text-left text-[15px] leading-snug text-label shadow-[0_1px_2px_rgba(0,0,0,.04)]">
-                    {sug}
-                  </button>
-                ))}
-              </div>
 
             </div>
           ) : (
@@ -175,15 +168,6 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       {/* Fixed composer */}
       <div className="pb-safe relative z-10 shrink-0 px-3 pt-1 md:px-8">
         <div className="mx-auto w-full max-w-[900px]">
-          {!thread.some((m) => m.role === "user") && (
-            <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
-              {SUGGESTIONS.map((sug) => (
-                <button key={sug} onClick={() => send(sug)} className="press shrink-0 rounded-full bg-[var(--surface)]/85 px-3.5 py-2 text-[13px] font-medium text-label shadow-[0_1px_6px_rgba(0,0,0,.06)] backdrop-blur-xl">
-                  {sug.length > 34 ? sug.slice(0, 33) + "…" : sug}
-                </button>
-              ))}
-            </div>
-          )}
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {files.map((f, i) => (
