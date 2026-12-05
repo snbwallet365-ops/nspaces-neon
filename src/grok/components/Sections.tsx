@@ -75,7 +75,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
     <div className="h-full overflow-y-auto pb-10">
       <LargeTitle title="Computer & Browser" sub="Watch agents browse in real time — click the screen to take control. On wide screens it opens beside the chat." />
       <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 md:mx-7">
-        <button onClick={() => { onOpenBot(botId || "browser"); useRuntime.getState().set({ rightOpen: true, rightTab: "computer" }); }}
+        <button onClick={() => { onOpenBot(botId || "browser"); useRuntime.getState().set({ rightOpen: true, rightTab: "browser" }); }}
           className="press lg-pill flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold text-[#007aff]">
           <PanelRightOpen size={15} /> Open beside chat
         </button>
@@ -122,7 +122,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         {sessions.map((s, i) => {
           const b = bots.find((x) => x.id === s.botId);
           return (
-            <button key={s.id} style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }} onClick={() => useRuntime.getState().set({ browser: { botId: s.botId, botName: b?.name ?? "Agent", url: s.url, title: s.title, screenshot: s.screenshot, label: s.title, loading: false }, browserMin: false, rightOpen: true, rightTab: "computer" })}
+            <button key={s.id} style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }} onClick={() => useRuntime.getState().set({ browser: { botId: s.botId, botName: b?.name ?? "Agent", url: s.url, title: s.title, screenshot: s.screenshot, label: s.title, loading: false }, browserMin: false, rightOpen: true, rightTab: "browser" })}
               className="fade-up press overflow-hidden rounded-[18px] bg-surface text-left shadow-[0_1px_2px_rgba(0,0,0,.04)] hover:shadow-md">
               <div className="aspect-[16/10] bg-fill2">{s.screenshot ? <img src={s.screenshot} loading="lazy" alt="" className="h-full w-full object-cover object-top" /> : <div className="flex h-full items-center justify-center text-label3"><Globe size={28} /></div>}</div>
               <div className="flex items-center gap-2 p-3">
@@ -248,15 +248,15 @@ function CoarenaCard() {
     set({ modelsLoading: true });
     const m = await listCoarenaModels(key);
     set({ models: m, modelsLoading: false });
-    toast(m.length > 1 ? `${m.length} models loaded from Coarena` : "Using the built-in model list");
+    toast(m.length > 1 ? `${m.length} engines loaded` : "Using the built-in model list");
   };
   const test = async () => {
     setState("testing"); setErrMsg("");
-    try { await testKey("coarena", key, settings.server.useProxy ? settings.server.url : null); setState("ok"); toast("Coarena connected · key is valid"); }
+    try { await testKey("coarena", key, settings.server.useProxy ? settings.server.url : null); setState("ok"); toast("Nspaces AI connected · key is valid"); }
     catch (e: any) {
       setState("fail");
       const raw = String(e?.message ?? e);
-      setErrMsg(/NO_KEY/.test(raw) ? "No key yet — paste a Coarena key (coa_…) above." : raw === "Failed to fetch" ? "Blocked by the browser — try again or use the local proxy." : raw.slice(0, 140));
+      setErrMsg(/NO_KEY/.test(raw) ? "No key yet — paste a key (coa_…) above." : raw === "Failed to fetch" ? "Blocked by the browser — try again or use the local proxy." : raw.slice(0, 140));
     }
   };
   const makeDefault = () => {
@@ -588,7 +588,7 @@ export function SettingsView() {
         </Group>
 
         <div className="flex flex-col items-center gap-1 pb-6 text-[12px] text-label3">
-          <Sparkles size={13} /> Coarena · AI agent workspace · v1.0
+          <Sparkles size={13} /> Nspaces · AI agent workspace · v1.0
         </div>
       </div>
     </div>

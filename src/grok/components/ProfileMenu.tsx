@@ -65,14 +65,14 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
               style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>{initial}</div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[19px] font-bold tracking-tight">{name}</div>
-              <div className="truncate text-[13px] text-label2">{user ? "Signed in · Coarena workspace" : "Coarena workspace · local"}</div>
+              <div className="truncate text-[13px] text-label2">{user ? "Signed in · Nspaces" : "Nspaces · local"}</div>
             </div>
             <button onClick={onClose} className="press flex h-8 w-8 items-center justify-center rounded-full bg-fill text-label2">✕</button>
           </div>
 
           <div className="mt-4 flex items-center gap-2 rounded-[14px] bg-fill px-3 py-2">
             <span className={cn("h-2 w-2 shrink-0 rounded-full", connected ? "bg-[#34c759] shadow-[0_0_8px_#34c759]" : "bg-[#ff9500]")} />
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{connected ? "Coarena Free API · connected" : "Coarena API · add your key"}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{connected ? "Nspaces AI · connected" : "Nspaces AI · add your key"}</span>
             <span className="shrink-0 text-[11.5px] text-label2">{prettyModel(models[0])}</span>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
         {/* Menu rows */}
         <div className="mx-4 mb-3 overflow-hidden rounded-[18px] bg-surface [&>*:not(:last-child)]:shadow-[inset_0_-0.5px_0_var(--sep)]">
           <Row I={Settings} bg="#8e8e93" title="All settings" subtitle="Appearance, behaviour, data" onClick={() => go("settings")} />
-          <Row I={Plug} bg="#34c759" title="Connections & API keys" subtitle="Coarena · one key for every agent" onClick={() => go("connections")} />
+          <Row I={Plug} bg="#34c759" title="Connections & API keys" subtitle="Nspaces · one key for every agent" onClick={() => go("connections")} />
           <Row I={LifeBuoy} bg="#007aff" title="Help & documentation" subtitle="docs.coarena.ai" onClick={() => window.open("https://coarena.ai", "_blank")} />
           <Row I={Flag} bg="#ff9500" title="Report a problem" subtitle="Bug · feature request · complaint" onClick={() => { onClose(); setReport(true); }} />
           <Row I={Keyboard} bg="#5856d6" title="Keyboard shortcuts" subtitle="⌘B sidebar · ⌘. computer · ⌘J theme" onClick={() => toast("⌘B sidebar · ⌘. computer · ⌘J theme")} />
@@ -108,7 +108,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
 
         <div className="flex items-center gap-2 px-5 pb-4">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0a84ff]/12 text-[#0a84ff]"><Sparkles size={12} /></span>
-          <span className="flex-1 text-[11.5px] text-label3">Coarena · v1.0 · Free model API</span>
+          <span className="flex-1 text-[11.5px] text-label3">Nspaces · v1.0</span>
           <Button variant="ghost" onClick={async () => { try { await signOut(); onClose(); } catch { toast("Could not sign out. Please try again."); } }}
             className="press flex h-auto items-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold text-label2 hover:bg-fill"><LogOut size={13} /> Sign out</Button>
         </div>

@@ -5,6 +5,7 @@ import { X, Maximize2, Globe, Lock, Loader2, ExternalLink, ArrowLeft, ChevronUp,
 import { useStore, useRuntime, type Step, type Message } from "../lib/store";
 import { quickBrowse, takeover, takeOverControl, resumeControl, retryTurn } from "../lib/agent";
 import BotAvatar, { StatusDot } from "./BotAvatar";
+import CloudBrowser from "./CloudBrowser";
 import { Segmented } from "./ui";
 import { cn } from "../utils/cn";
 
@@ -43,7 +44,7 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
 
   const click = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!interactive || !cur) return;
-    if (!online) { useRuntime.getState().showToast("Start the local server to click on the real computer"); return; }
+    if (!online) { useRuntime.getState().showToast("Start the browser runner to click on the live page"); return; }
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     setRipple({ x, y, k: Date.now() }); takeover("mouse", { x, y });
@@ -62,7 +63,7 @@ export function LiveScreen({ botId, interactive = false, fill = false }: { botId
       </div>
       <div onClick={click} className={cn("relative overflow-hidden bg-grouped", fill ? "min-h-0 flex-1" : "aspect-[16/10]", cur?.loading && "scanline", interactive && online && cur && "cursor-crosshair")}>
         {cur?.screenshot && imgOk ? (
-          <img key={cur.screenshot.slice(-48)} src={cur.screenshot} alt="Live computer" draggable={false} onError={() => setImgOk(false)} className="fade-in h-full w-full select-none object-cover object-top" />
+          <img key={cur.screenshot.slice(-48)} src={cur.screenshot} alt="Live computer" draggable={false} onError={() => setImgOk(false)} className="fade-in h-full w-full select-none object-contain object-center" />
         ) : cur ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-label2"><Loader2 className="animate-spin" size={22} /><span className="text-[13px]">Loading {host}…</span></div>
         ) : (
@@ -109,7 +110,7 @@ function StepNode({ s, last }: { s: Step; last: boolean }) {
         {s.detail && <div className="truncate text-[12px] text-label2">{s.detail}</div>}
         {s.status === "approval" && <div className="mt-1 text-[12px] font-semibold text-[#ff9500]">Waiting for your approval in chat</div>}
         {s.status === "error" && <div className="mt-1 text-[12px] font-semibold text-[#ff3b30]">{s.detail}</div>}
-        {s.screenshot && <img src={s.screenshot} alt="" loading="lazy" onClick={() => useRuntime.getState().set({ rightTab: "computer", browser: { botId: "", botName: "Step", url: s.url ?? "", screenshot: s.screenshot, label: s.label, loading: false } })} className="mt-1.5 aspect-[16/10] w-40 cursor-pointer rounded-lg border border-sep object-cover object-top" />}
+        {s.screenshot && <img src={s.screenshot} alt="" loading="lazy" onClick={() => useRuntime.getState().set({ rightTab: "browser", browser: { botId: "", botName: "Step", url: s.url ?? "", screenshot: s.screenshot, label: s.label, loading: false } })} className="mt-1.5 aspect-[16/10] w-40 cursor-pointer rounded-lg border border-sep object-contain object-center" />}
       </div>
     </div>
   );
@@ -152,7 +153,7 @@ export default function ComputerPanel({ botId, onClose }: { botId: string; onClo
       </div>
       <form onSubmit={(e) => { e.preventDefault(); sendKeys(true); }} className="flex items-center gap-2 rounded-[14px] bg-fill px-3">
         <Keyboard size={15} className="text-label2" />
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={online ? "Type into the page…" : "Local server needed"} className="h-10 w-full bg-transparent text-[14px] outline-none placeholder:text-label3" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={online ? "Type into the page…" : "Browser runner offline"} className="h-10 w-full bg-transparent text-[14px] outline-none placeholder:text-label3" />
         <button type="button" onClick={() => sendKeys(false)} disabled={!typed} className="text-[12.5px] font-semibold text-[#007aff] disabled:opacity-30">Type</button>
         <button className="text-[#007aff]"><CornerDownLeft size={15} /></button>
       </form>
@@ -166,7 +167,7 @@ export default function ComputerPanel({ botId, onClose }: { botId: string; onClo
         <div className="flex h-[58px] items-center gap-2.5 px-4">
           <BotAvatar shape={bot.shape} color={bot.color} status={liveId ? "working" : bot.status} size={30} ring={false} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-semibold">{bot.name}'s computer</div>
+            <div className="truncate text-[15px] font-semibold">{bot.name}'s browser</div>
             <div className="flex items-center gap-1.5 text-[11.5px] text-label2">
               <StatusDot status={humanHere ? "waiting" : liveId ? "working" : bot.status} />
               {humanHere ? "Paused · human in control" : liveId ? "Active · working now" : bot.status === "error" ? "Last run failed" : bot.status === "waiting" ? "Waiting for approval" : bot.status === "done" ? "Done · idle" : "Idle"}
@@ -177,7 +178,7 @@ export default function ComputerPanel({ botId, onClose }: { botId: string; onClo
         </div>
         <div className="px-4 pb-3">
           <Segmented value={tab} onChange={(v) => set({ rightTab: v })} options={[
-            { value: "computer", label: <><Monitor size={13} /> Computer</> },
+            { value: "browser", label: <><Globe size={13} /> Browser</> },
             { value: "activity", label: <><ListTree size={13} /> Activity{liveId && <span className="ml-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#007aff]" />}</> },
             { value: "files", label: <><FolderOpen size={13} /> Files{files.length ? ` ${files.length}` : ""}</> },
           ]} />
@@ -195,7 +196,9 @@ export default function ComputerPanel({ botId, onClose }: { botId: string; onClo
             <button onClick={() => resumeControl(botId)} className="press shrink-0 rounded-full bg-[#ff9500] px-3 py-1.5 text-[12.5px] font-semibold text-white">Resume agent</button>
           </div>
         )}
-        {tab === "computer" && <div className="fade-in"><LiveScreen botId={botId} interactive />{controls}</div>}
+        {tab === "browser" && (online
+          ? <div className="fade-in flex h-full min-h-[320px] flex-col"><LiveScreen botId={botId} interactive fill />{controls}</div>
+          : <div className="fade-in flex h-full min-h-[320px] flex-col"><CloudBrowser botName={bot?.name} /></div>)}
 
         {tab === "activity" && (
           <div className="fade-in">

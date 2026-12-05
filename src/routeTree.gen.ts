@@ -12,18 +12,20 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as ApiAuthRouteImport } from './routes/api.auth'
 import { Route as ApiBaseRouteImport } from './routes/api.base'
-import { Route as ApiCasesRouteImport } from './routes/api.cases'
-import { Route as ApiOpsRouteImport } from './routes/api.ops'
+import { Route as ApiBase44AgentRouteImport } from './routes/api.base44-agent'
+import { Route as ApiCloudBrowserRouteImport } from './routes/api.cloud-browser'
+import { Route as ApiGitRouteImport } from './routes/api.git'
+import { Route as ApiGithubRouteImport } from './routes/api.github'
+import { Route as ApiPdfRouteImport } from './routes/api.pdf'
+import { Route as ApiSearchRouteImport } from './routes/api.search'
+import { Route as ApiVisaAutomateRouteImport } from './routes/api.visa-automate'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
 import { Route as ApiDriveActionRouteImport } from './routes/api.drive.$action'
 import { Route as ApiGoogleHealthRouteImport } from './routes/api.google.health'
-import { Route as ApiVisaAssessRouteImport } from './routes/api.visa.assess'
-import { Route as ApiVisaOcrRouteImport } from './routes/api.visa.ocr'
-import { Route as ApiVisaSourcesRouteImport } from './routes/api.visa.sources'
-import { Route as ApiVisaStatusRouteImport } from './routes/api.visa.status'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -40,19 +42,49 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAuthRoute = ApiAuthRouteImport.update({
+  id: '/api/auth',
+  path: '/api/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBaseRoute = ApiBaseRouteImport.update({
   id: '/api/base',
   path: '/api/base',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCasesRoute = ApiCasesRouteImport.update({
-  id: '/api/cases',
-  path: '/api/cases',
+const ApiBase44AgentRoute = ApiBase44AgentRouteImport.update({
+  id: '/api/base44-agent',
+  path: '/api/base44-agent',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiOpsRoute = ApiOpsRouteImport.update({
-  id: '/api/ops',
-  path: '/api/ops',
+const ApiCloudBrowserRoute = ApiCloudBrowserRouteImport.update({
+  id: '/api/cloud-browser',
+  path: '/api/cloud-browser',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGitRoute = ApiGitRouteImport.update({
+  id: '/api/git',
+  path: '/api/git',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGithubRoute = ApiGithubRouteImport.update({
+  id: '/api/github',
+  path: '/api/github',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPdfRoute = ApiPdfRouteImport.update({
+  id: '/api/pdf',
+  path: '/api/pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSearchRoute = ApiSearchRouteImport.update({
+  id: '/api/search',
+  path: '/api/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVisaAutomateRoute = ApiVisaAutomateRouteImport.update({
+  id: '/api/visa-automate',
+  path: '/api/visa-automate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCoarenaChatRoute = ApiCoarenaChatRouteImport.update({
@@ -80,26 +112,6 @@ const ApiGoogleHealthRoute = ApiGoogleHealthRouteImport.update({
   path: '/api/google/health',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiVisaAssessRoute = ApiVisaAssessRouteImport.update({
-  id: '/api/visa/assess',
-  path: '/api/visa/assess',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiVisaOcrRoute = ApiVisaOcrRouteImport.update({
-  id: '/api/visa/ocr',
-  path: '/api/visa/ocr',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiVisaSourcesRoute = ApiVisaSourcesRouteImport.update({
-  id: '/api/visa/sources',
-  path: '/api/visa/sources',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiVisaStatusRoute = ApiVisaStatusRouteImport.update({
-  id: '/api/visa/status',
-  path: '/api/visa/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -110,54 +122,60 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
+  '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
-  '/api/cases': typeof ApiCasesRoute
-  '/api/ops': typeof ApiOpsRoute
+  '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/git': typeof ApiGitRoute
+  '/api/github': typeof ApiGithubRoute
+  '/api/pdf': typeof ApiPdfRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/visa-automate': typeof ApiVisaAutomateRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
-  '/api/visa/assess': typeof ApiVisaAssessRoute
-  '/api/visa/ocr': typeof ApiVisaOcrRoute
-  '/api/visa/sources': typeof ApiVisaSourcesRoute
-  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
+  '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
-  '/api/cases': typeof ApiCasesRoute
-  '/api/ops': typeof ApiOpsRoute
+  '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/git': typeof ApiGitRoute
+  '/api/github': typeof ApiGithubRoute
+  '/api/pdf': typeof ApiPdfRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/visa-automate': typeof ApiVisaAutomateRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
-  '/api/visa/assess': typeof ApiVisaAssessRoute
-  '/api/visa/ocr': typeof ApiVisaOcrRoute
-  '/api/visa/sources': typeof ApiVisaSourcesRoute
-  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
-  '/api/cases': typeof ApiCasesRoute
-  '/api/ops': typeof ApiOpsRoute
+  '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/git': typeof ApiGitRoute
+  '/api/github': typeof ApiGithubRoute
+  '/api/pdf': typeof ApiPdfRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/visa-automate': typeof ApiVisaAutomateRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
   '/api/drive/$action': typeof ApiDriveActionRoute
   '/api/google/health': typeof ApiGoogleHealthRoute
-  '/api/visa/assess': typeof ApiVisaAssessRoute
-  '/api/visa/ocr': typeof ApiVisaOcrRoute
-  '/api/visa/sources': typeof ApiVisaSourcesRoute
-  '/api/visa/status': typeof ApiVisaStatusRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -165,71 +183,79 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/api/auth'
     | '/api/base'
-    | '/api/cases'
-    | '/api/ops'
+    | '/api/base44-agent'
+    | '/api/cloud-browser'
+    | '/api/git'
+    | '/api/github'
+    | '/api/pdf'
+    | '/api/search'
+    | '/api/visa-automate'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
-    | '/api/visa/assess'
-    | '/api/visa/ocr'
-    | '/api/visa/sources'
-    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
+    | '/api/auth'
     | '/api/base'
-    | '/api/cases'
-    | '/api/ops'
+    | '/api/base44-agent'
+    | '/api/cloud-browser'
+    | '/api/git'
+    | '/api/github'
+    | '/api/pdf'
+    | '/api/search'
+    | '/api/visa-automate'
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
-    | '/api/visa/assess'
-    | '/api/visa/ocr'
-    | '/api/visa/sources'
-    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/_authenticated'
     | '/auth'
+    | '/api/auth'
     | '/api/base'
-    | '/api/cases'
-    | '/api/ops'
+    | '/api/base44-agent'
+    | '/api/cloud-browser'
+    | '/api/git'
+    | '/api/github'
+    | '/api/pdf'
+    | '/api/search'
+    | '/api/visa-automate'
     | '/_authenticated/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
     | '/api/drive/$action'
     | '/api/google/health'
-    | '/api/visa/assess'
-    | '/api/visa/ocr'
-    | '/api/visa/sources'
-    | '/api/visa/status'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiAuthRoute: typeof ApiAuthRoute
   ApiBaseRoute: typeof ApiBaseRoute
-  ApiCasesRoute: typeof ApiCasesRoute
-  ApiOpsRoute: typeof ApiOpsRoute
+  ApiBase44AgentRoute: typeof ApiBase44AgentRoute
+  ApiCloudBrowserRoute: typeof ApiCloudBrowserRoute
+  ApiGitRoute: typeof ApiGitRoute
+  ApiGithubRoute: typeof ApiGithubRoute
+  ApiPdfRoute: typeof ApiPdfRoute
+  ApiSearchRoute: typeof ApiSearchRoute
+  ApiVisaAutomateRoute: typeof ApiVisaAutomateRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
   ApiComputerActionRoute: typeof ApiComputerActionRoute
   ApiDriveActionRoute: typeof ApiDriveActionRoute
   ApiGoogleHealthRoute: typeof ApiGoogleHealthRoute
-  ApiVisaAssessRoute: typeof ApiVisaAssessRoute
-  ApiVisaOcrRoute: typeof ApiVisaOcrRoute
-  ApiVisaSourcesRoute: typeof ApiVisaSourcesRoute
-  ApiVisaStatusRoute: typeof ApiVisaStatusRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -256,6 +282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/auth': {
+      id: '/api/auth'
+      path: '/api/auth'
+      fullPath: '/api/auth'
+      preLoaderRoute: typeof ApiAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/base': {
       id: '/api/base'
       path: '/api/base'
@@ -263,18 +296,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBaseRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/cases': {
-      id: '/api/cases'
-      path: '/api/cases'
-      fullPath: '/api/cases'
-      preLoaderRoute: typeof ApiCasesRouteImport
+    '/api/base44-agent': {
+      id: '/api/base44-agent'
+      path: '/api/base44-agent'
+      fullPath: '/api/base44-agent'
+      preLoaderRoute: typeof ApiBase44AgentRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ops': {
-      id: '/api/ops'
-      path: '/api/ops'
-      fullPath: '/api/ops'
-      preLoaderRoute: typeof ApiOpsRouteImport
+    '/api/cloud-browser': {
+      id: '/api/cloud-browser'
+      path: '/api/cloud-browser'
+      fullPath: '/api/cloud-browser'
+      preLoaderRoute: typeof ApiCloudBrowserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/git': {
+      id: '/api/git'
+      path: '/api/git'
+      fullPath: '/api/git'
+      preLoaderRoute: typeof ApiGitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/github': {
+      id: '/api/github'
+      path: '/api/github'
+      fullPath: '/api/github'
+      preLoaderRoute: typeof ApiGithubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pdf': {
+      id: '/api/pdf'
+      path: '/api/pdf'
+      fullPath: '/api/pdf'
+      preLoaderRoute: typeof ApiPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/search': {
+      id: '/api/search'
+      path: '/api/search'
+      fullPath: '/api/search'
+      preLoaderRoute: typeof ApiSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/visa-automate': {
+      id: '/api/visa-automate'
+      path: '/api/visa-automate'
+      fullPath: '/api/visa-automate'
+      preLoaderRoute: typeof ApiVisaAutomateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/coarena/chat': {
@@ -312,34 +380,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGoogleHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/visa/assess': {
-      id: '/api/visa/assess'
-      path: '/api/visa/assess'
-      fullPath: '/api/visa/assess'
-      preLoaderRoute: typeof ApiVisaAssessRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/visa/ocr': {
-      id: '/api/visa/ocr'
-      path: '/api/visa/ocr'
-      fullPath: '/api/visa/ocr'
-      preLoaderRoute: typeof ApiVisaOcrRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/visa/sources': {
-      id: '/api/visa/sources'
-      path: '/api/visa/sources'
-      fullPath: '/api/visa/sources'
-      preLoaderRoute: typeof ApiVisaSourcesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/visa/status': {
-      id: '/api/visa/status'
-      path: '/api/visa/status'
-      fullPath: '/api/visa/status'
-      preLoaderRoute: typeof ApiVisaStatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -364,18 +404,20 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiAuthRoute: ApiAuthRoute,
   ApiBaseRoute: ApiBaseRoute,
-  ApiCasesRoute: ApiCasesRoute,
-  ApiOpsRoute: ApiOpsRoute,
+  ApiBase44AgentRoute: ApiBase44AgentRoute,
+  ApiCloudBrowserRoute: ApiCloudBrowserRoute,
+  ApiGitRoute: ApiGitRoute,
+  ApiGithubRoute: ApiGithubRoute,
+  ApiPdfRoute: ApiPdfRoute,
+  ApiSearchRoute: ApiSearchRoute,
+  ApiVisaAutomateRoute: ApiVisaAutomateRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
   ApiComputerActionRoute: ApiComputerActionRoute,
   ApiDriveActionRoute: ApiDriveActionRoute,
   ApiGoogleHealthRoute: ApiGoogleHealthRoute,
-  ApiVisaAssessRoute: ApiVisaAssessRoute,
-  ApiVisaOcrRoute: ApiVisaOcrRoute,
-  ApiVisaSourcesRoute: ApiVisaSourcesRoute,
-  ApiVisaStatusRoute: ApiVisaStatusRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

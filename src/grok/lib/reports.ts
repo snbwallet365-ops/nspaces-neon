@@ -7,7 +7,7 @@
  * session and the tables exist, so nothing is lost when the database is not
  * wired yet.
  */
-import { supabase } from "@/integrations/supabase/client";
+
 
 const REPORT_KEY = "coarena.reports.v1";
 const COMMENT_KEY = "coarena.comments.v1";
@@ -65,21 +65,7 @@ export async function fileReport(input: Omit<Report, "id" | "status" | "createdA
   // Permanent base: the ticket survives a redeploy and opens on any device.
   const saved = await basePost({ kind: "report", type: input.kind, body: `${input.title}: ${input.detail}`, author: input.area || "Applicant", page: input.caseId ?? "" });
   if (saved) report.id = saved.id;
-  try {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) {
-      await supabase.from("problem_reports").insert({
-        ticket: report.id,
-        kind: report.kind,
-        title: report.title,
-        detail: report.detail,
-        case_id: report.caseId ?? null,
-        area: report.area ?? null,
-        status: report.status,
-        created_by: data.user.id,
-      });
-    }
-  } catch { /* stays local, the ticket number is still valid */ }
+  /* Tickets are persisted through the base store above; no Supabase client. */
   return report;
 }
 
@@ -87,10 +73,7 @@ export const listReports = (): Report[] => read<Report>(REPORT_KEY);
 
 export async function updateReport(id: string, status: Report["status"]): Promise<void> {
   write(REPORT_KEY, read<Report>(REPORT_KEY).map((r) => (r.id === id ? { ...r, status } : r)));
-  try {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) await supabase.from("problem_reports").update({ status }).eq("ticket", id);
-  } catch { /* local only */ }
+  /* Local status change only. */
 }
 
 export const listComments = (target: string): Comment[] =>
@@ -106,28 +89,12 @@ export async function addComment(target: string, body: string, author = "You"): 
   write(COMMENT_KEY, [comment, ...read<Comment>(COMMENT_KEY)]);
   const saved = await basePost({ kind: "comment", target, body: comment.body, author });
   if (saved) comment.id = saved.id;
-  try {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) {
-      await supabase.from("comments").insert({
-        target, body: comment.body, author, created_by: data.user.id,
-      });
-    }
-  } catch { /* local only */ }
   return comment;
 }
 
-/** Live updates for one target. Returns an unsubscribe function. */
+/** Live updates for one target: poll the local store so comments stay in sync. */
 export function watchComments(target: string, onChange: (rows: Comment[]) => void): () => void {
   onChange(listComments(target));
-  let channel: { unsubscribe: () => void } | null = null;
-  try {
-    channel = supabase
-      .channel(`comments:${target}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `target=eq.${target}` }, () => {
-        onChange(listComments(target));
-      })
-      .subscribe();
-  } catch { /* no realtime, the local list still renders */ }
-  return () => { try { channel?.unsubscribe(); } catch { /* already gone */ } };
+  const timer = setInterval(() => onChange(listComments(target)), 4000);
+  return () => clearInterval(timer);
 }

@@ -1,46 +1,44 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
 
-const AuthContext = createContext<{ user: User | null; signOut: () => Promise<void> }>({
-  user: null,
-  signOut: async () => {},
+/** Neon-backed session: the cookie is httpOnly, so the client only asks the API who it is. */
+export type Account = { id: string; email: string; name: string | null; role: string };
+
+const api = async (action: string, payload: Record<string, unknown> = {}) => {
+  const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...payload }) });
+  return r.json();
+};
+
+export const sessionUser = async (): Promise<Account | null> => {
+  try { const d = await api("session"); return d?.user ?? null; } catch { return null; }
+};
+
+const AuthContext = createContext<{ user: Account | null; loading: boolean; signOut: () => Promise<void> }>({
+  user: null, loading: true, signOut: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<Account | null>(null);
+  const [loading, setLoading] = useState(true);
   const queryClient = useQueryClient();
   const router = useRouter();
+
   useEffect(() => {
     let active = true;
-    let revision = 0;
-    const refresh = async () => {
-      const current = ++revision;
-      const { data, error } = await supabase.auth.getUser();
-      if (active && current === revision) setUser(error ? null : data.user);
-    };
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") { revision++; setUser(null); }
-      else queueMicrotask(() => { void refresh(); });
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
-    });
-    void refresh();
-    return () => { active = false; subscription.unsubscribe(); };
-  }, [router, queryClient]);
+    void sessionUser().then((u) => { if (active) { setUser(u); setLoading(false); } });
+    return () => { active = false; };
+  }, []);
 
   const signOut = async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    await api("signout");
     setUser(null);
     await router.navigate({ to: "/auth", replace: true });
   };
-  return <AuthContext.Provider value={{ user, signOut }}>{children}</AuthContext.Provider>;
+
+  return <AuthContext.Provider value={{ user, loading, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export const useAccount = () => useContext(AuthContext);

@@ -59,6 +59,7 @@ export async function pingCoarenaServer(): Promise<{ ok: boolean; error?: string
 
 const ENDPOINT: Record<Exclude<Provider, "gemini">, string> = {
   coarena: COARENA_CHAT_ENDPOINT,
+  base44: "/api/base44-agent",
   openai: "https://api.openai.com/v1/chat/completions",
   xai: "https://api.x.ai/v1/chat/completions",
   deepseek: "https://api.deepseek.com/chat/completions",

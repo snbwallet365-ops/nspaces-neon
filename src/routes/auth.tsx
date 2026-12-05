@@ -1,15 +1,15 @@
 import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, LockKeyhole, LoaderCircle, Mail, User, HelpCircle, Globe2, ShieldCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { sessionUser } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { signInSeat } from "@/grok/lib/rbac";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) throw redirect({ to: "/" });
+    const user = await sessionUser();
+    if (user) throw redirect({ to: "/" });
   },
   head: () => ({ meta: [
     { title: "Sign in · Nspaces" },
@@ -48,21 +48,21 @@ function AuthScreen() {
     if (password.length < 8) { setError("Use at least 8 characters."); return; }
     setBusy(true);
     try {
+      const post = async (action: string, extra: Record<string, unknown> = {}) => {
+        const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email: email.trim(), password, ...extra }) });
+        return r.json();
+      };
       if (mode === "in") {
-        const { data, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (err) { setError(err.message); return; }
-        signInSeat(data.user?.email ?? email.trim());
+        const d = await post("signin");
+        if (!d.ok) { setError(d.error || "Invalid login credentials"); return; }
+        signInSeat(d.user?.email ?? email.trim());
         setPassword("");
         await navigate({ to: "/", replace: true });
       } else {
-        const { data, error: err } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: { data: { full_name: name.trim(), role } },
-        });
-        if (err) { setError(err.message); return; }
-        if (data.session) { signInSeat(email.trim()); await navigate({ to: "/", replace: true }); }
-        else setNote("Check your inbox to confirm the email, then sign in.");
+        const d = await post("signup", { name: name.trim(), role });
+        if (!d.ok) { setError(d.error || "Could not create the account."); return; }
+        signInSeat(d.user?.email ?? email.trim());
+        await navigate({ to: "/", replace: true });
       }
     } catch {
       setError("Could not reach the server. Try again.");
@@ -70,19 +70,12 @@ function AuthScreen() {
   };
 
   const google = async () => {
-    setError("");
-    const { error: err } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/", data: { role } },
-    });
-    if (err) setError(err.message);
+    setError("Google sign-in is not connected. Use your email and password.");
   };
 
   const forgot = async () => {
     if (!email.trim()) { setError("Enter your email first."); return; }
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/auth" });
-    setError(err ? err.message : "");
-    if (!err) setNote("Reset link sent to " + email.trim() + ".");
+    setNote("Password resets are handled by your workspace admin: " + email.trim());
   };
 
   const field = "mt-2 h-12 w-full rounded-xl border border-sep bg-surface pl-10 pr-3 text-base outline-none transition focus:border-accent";

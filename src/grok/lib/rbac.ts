@@ -50,7 +50,7 @@ export const SEATS: Seat[] = [
     email: "liman@visahobe.com",
     name: "Liman",
     role: "sub_admin",
-    scope: ["operations", "documentation", "portal"],
+    scope: ["documentation", "portal"],
     sharedInbox: "Contact@visahobe.com",
   },
 ];
@@ -58,14 +58,13 @@ export const SEATS: Seat[] = [
 /** Every area a Super Admin can show or hide per seat. */
 export const AREAS = [
   { id: "agents", label: "Agents" },
-  { id: "cases", label: "Visa Cases" },
+  { id: "repos", label: "Repositories" },
   { id: "skills", label: "Skills" },
   { id: "drive", label: "Google Drive" },
   { id: "browser", label: "Computer & Browser" },
   { id: "brain", label: "Brain" },
   { id: "automations", label: "Automations" },
   { id: "routines", label: "Routines" },
-  { id: "operations", label: "Operations" },
   { id: "connections", label: "Connections" },
   { id: "settings", label: "Settings" },
   { id: "vault", label: "Vault" },
@@ -78,9 +77,9 @@ export type AreaId = (typeof AREAS)[number]["id"];
 /** Default visibility per seat before the Super Admin touches a toggle. */
 const DEFAULT_VISIBILITY: Record<string, AreaId[]> = {
   "nasim@visahobe.com": AREAS.map((a) => a.id),
-  "shakil@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "automations", "routines", "operations", "connections"],
-  "rayhan@visahobe.com": ["agents", "cases", "skills", "brain", "automations", "routines", "operations", "connections"],
-  "liman@visahobe.com": ["agents", "cases", "skills", "drive", "browser", "brain", "routines", "operations", "connections"],
+  "shakil@visahobe.com": ["agents", "repos", "skills", "drive", "browser", "brain", "automations", "routines", "connections"],
+  "rayhan@visahobe.com": ["agents", "repos", "skills", "brain", "automations", "routines", "connections"],
+  "liman@visahobe.com": ["agents", "repos", "skills", "drive", "browser", "brain", "routines", "connections"],
 };
 
 /** Actions that must never run without a human pressing approve. */
@@ -138,7 +137,7 @@ export function subscribeRbac(fn: Listener): () => void {
 }
 
 /** Seats created through sign-up: real users who are not on the fixed roster. */
-const CLIENT_DEFAULT: AreaId[] = ["agents", "cases", "skills", "brain"];
+const CLIENT_DEFAULT: AreaId[] = ["agents", "skills", "brain"];
 
 export function seatByEmail(email: string | null | undefined): Seat | null {
   const e = (email ?? "").trim().toLowerCase();
@@ -185,7 +184,9 @@ export function toggleVisibility(email: string, area: AreaId, on?: boolean) {
 
 export function canSee(email: string | null | undefined, area: AreaId): boolean {
   const seat = seatByEmail(email);
-  if (!seat) return false;
+  // An account that is not in the seat list still gets the full workspace:
+  // hiding every section from a signed-in user looked like a broken app.
+  if (!seat) return true;
   if (seat.role === "super_admin") return true;
   const list = matrix()[seat.email];
   if (list) return list.includes(area);

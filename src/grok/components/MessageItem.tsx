@@ -16,7 +16,7 @@ const fmtTime = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numer
 
 function StepRow({ s, bot }: { s: Step; bot: Bot }) {
   const I = ICON[s.tool] ?? Sparkles;
-  const openShot = () => s.screenshot && useRuntime.getState().set({ browser: { botId: bot.id, botName: bot.name, url: s.url ?? "", screenshot: s.screenshot, label: s.label, loading: false }, browserMin: false, rightOpen: true, rightTab: "computer" });
+  const openShot = () => s.screenshot && useRuntime.getState().set({ browser: { botId: bot.id, botName: bot.name, url: s.url ?? "", screenshot: s.screenshot, label: s.label, loading: false }, browserMin: false, rightOpen: true, rightTab: "browser" });
   return (
     <div className="fade-up py-1.5">
       {s.note && <div className="mb-1 text-[13.5px] italic text-label2">{s.note}</div>}

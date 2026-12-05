@@ -7,15 +7,14 @@ import { checkServer, runBot } from "./lib/agent";
 import { runFlow } from "./lib/flows";
 import Sidebar, { NAV, type Section } from "./components/Sidebar";
 import ChatView from "./components/ChatView";
-import CasesView from "./components/CasesView";
+import ReposView from "./components/ReposView";
+import BackBar from "./components/BackBar";
 import SkillsView from "./components/SkillsView";
 import DriveView from "./components/DriveView";
 import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
 import AutomationsView from "./components/AutomationsView";
-import OperationsView from "./components/OperationsView";
-import TownOperationsView from "./components/TownOperationsView";
 import { BrowserView, RoutinesView, ConnectionsView, SettingsView } from "./components/Sections";
 
 const useWidth = () => {
@@ -30,18 +29,21 @@ export default function App() {
   const live = useRuntime((s) => s.live);
   const browser = useRuntime((s) => s.browser);
   const drawer = useRuntime((s) => s.drawer);
-  // Edge swipe: drag in from the left edge to open the sidebar, drag it back to
-  // close. Pointer events only, so it never fights the vertical page scroll.
+  // Gestures (pointer events only, so they never fight the vertical scroll):
+  //  · edge swipe in from the left opens the sidebar, swiping it back closes it
+  //  · a horizontal swipe on the chat area moves to the next or previous agent
   const [drag, setDrag] = useState<{ from: number; dx: number; open: boolean } | null>(null);
   const dragRef = useRef<{ from: number; dx: number; open: boolean } | null>(null);
+  const agentSwipe = useRef<{ x: number; y: number; t: number; axis: "x" | "y" | null } | null>(null);
+
   const startSwipe = (e: React.PointerEvent, open: boolean) => {
     if (window.innerWidth >= 1024) return;
     const x = e.clientX;
-    // opening only starts from the left edge, closing only from the panel itself
-    if (!open && x > 28) return;
+    if (!open && x > 28) return; // opening only starts from the left edge
     dragRef.current = { from: x, dx: 0, open };
     setDrag(dragRef.current);
   };
+
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const d = dragRef.current; if (!d) return;
@@ -52,8 +54,9 @@ export default function App() {
     const up = () => {
       const d = dragRef.current; if (!d) return;
       dragRef.current = null; setDrag(null);
-      if (d.open) { if (d.dx > 90) useRuntime.getState().set({ drawer: false }); }
-      else if (d.dx > 60) useRuntime.getState().set({ drawer: true });
+      const far = window.innerWidth * 0.22;
+      if (d.open) { if (d.dx > Math.min(90, far)) useRuntime.getState().set({ drawer: false }); }
+      else if (d.dx > Math.min(60, far)) useRuntime.getState().set({ drawer: true });
     };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerup", up);
@@ -64,6 +67,33 @@ export default function App() {
       window.removeEventListener("pointercancel", up);
     };
   }, []);
+
+  /** Swipe left/right across the chat to hop between agents, like a native pager. */
+  const onAgentTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    agentSwipe.current = { x: t.clientX, y: t.clientY, t: Date.now(), axis: null };
+  };
+  const onAgentTouchMove = (e: React.TouchEvent) => {
+    const s0 = agentSwipe.current; if (!s0) return;
+    const t = e.touches[0];
+    const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+    if (!s0.axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) s0.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+  };
+  const onAgentTouchEnd = (e: React.TouchEvent) => {
+    const s0 = agentSwipe.current; agentSwipe.current = null;
+    if (!s0 || s0.axis !== "x") return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s0.x, dt = Date.now() - s0.t;
+    if (Math.abs(dx) < 70 || dt > 900) return;
+    const list = bots.filter((b) => b.id !== "new");
+    const i = list.findIndex((b) => b.id === activeId);
+    if (i < 0) return;
+    const next = dx < 0 ? i + 1 : i - 1;
+    const target = list[(next + list.length) % list.length];
+    if (target) useRuntime.getState().set({ drawer: false, rightOpen: false });
+    if (target) setActiveId(target.id);
+  };
+
   const rightOpen = useRuntime((s) => s.rightOpen);
   const toast = useRuntime((s) => s.toast);
   const setRT = useRuntime((s) => s.set);
@@ -93,14 +123,14 @@ export default function App() {
   // Document title follows the active surface
   useEffect(() => {
     const label = section === "agents" ? (bots.find((b) => b.id === activeId)?.name ?? "Agents") : NAV.find((n) => n.id === section)?.label ?? "Workspace";
-    document.title = `${label} · Coarena`;
+    document.title = `${label} · Nspaces`;
   }, [section, activeId, bots]);
 
   // Auto-open the computer panel when the active agent starts using the browser (once per turn)
   useEffect(() => {
     const turn = activeId ? live[activeId] : null;
     if (browser && turn && browser.botId === activeId && autoTurn.current !== turn && wide) {
-      autoTurn.current = turn; setRT({ rightOpen: true, rightTab: "computer" });
+      autoTurn.current = turn; setRT({ rightOpen: true, rightTab: "browser", browserMin: false });
     }
   }, [browser?.url, browser?.botId, activeId, live, wide]);
 
@@ -149,7 +179,7 @@ export default function App() {
     setActiveId(id);
     const created = useStore.getState().bots.find((b) => b.id === id);
     if (section === "browser" || created?.tools.includes("browse")) {
-      setRT({ rightOpen: true, rightTab: "computer", browserMin: false, preferredBot: id });
+      setRT({ rightOpen: true, rightTab: "browser", browserMin: false, preferredBot: id });
       if (section !== "browser") setSection("agents");
     } else setSection("agents");
   };
@@ -182,15 +212,13 @@ export default function App() {
 
   const content = () => {
     switch (section) {
-      case "cases": return <CasesView />;
+      case "repos": return <ReposView />;
       case "skills": return <SkillsView />;
       case "drive": return <DriveView />;
       case "browser": return <BrowserView onOpenBot={selectBot} onNewBot={(preset) => setEditor({ open: true, id: null, preset })} />;
       case "brain": return <BrainView />;
       case "automations": return <AutomationsView />;
       case "routines": return <RoutinesView />;
-      case "operations": return <OperationsView />;
-      case "townops": return <TownOperationsView />;
       case "connections": return <ConnectionsView />;
       case "settings": return <SettingsView />;
       default:
@@ -206,8 +234,14 @@ export default function App() {
     }
   };
 
+  const SECTION_LABEL: Record<string, string> = {
+    repos: "Agents", skills: "Agents", drive: "Agents", browser: "Agents", brain: "Agents",
+    automations: "Agents", routines: "Agents", connections: "Agents", settings: "Agents",
+  };
+
   const main = (
-    <main key={section === "agents" ? "agents" : section} className="lg-card fade-in relative z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden md:rounded-[26px]">
+    <main onTouchStart={onAgentTouchStart} onTouchMove={onAgentTouchMove} onTouchEnd={onAgentTouchEnd} key={section === "agents" ? "agents" : section} className="lg-card fade-in relative z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden md:rounded-[26px]">
+      {section !== "agents" && <BackBar label={SECTION_LABEL[section] ?? "Agents"} onBack={() => setSection("agents")} />}
       {content()}
     </main>
   );

@@ -17,6 +17,25 @@ import "@fontsource/noto-sans-bengali/700.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 
+function AppSplash() {
+  return (
+    <div className="app-splash" aria-hidden="true">
+      <div className="app-splash-mark flex flex-col items-center gap-4">
+        <div className="app-splash-glass">
+          <span className="app-splash-ring" />
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v10" /><path d="M8 9l4 4 4-4" /><rect x="3" y="15" width="18" height="6" rx="2.4" />
+          </svg>
+        </div>
+        <div className="app-splash-word text-center">
+          <div className="text-[17px] font-semibold tracking-tight text-foreground">Nspaces</div>
+          <div className="mt-0.5 text-[11.5px] tracking-[0.18em] uppercase text-muted-foreground">AI agent workspace</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -119,6 +138,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <AppSplash />
         {children}
         <Scripts />
       </body>

@@ -4,12 +4,13 @@ import { persist } from "zustand/middleware";
 import { VISA_KNOWLEDGE, LEGAL_KNOWLEDGE, PDF_KNOWLEDGE, GROK_HARNESS_KNOWLEDGE, BASE44_KNOWLEDGE, BROWSER_AGENT_KNOWLEDGE } from "./knowledge";
 import { COARENA_API_KEY, COARENA_DEFAULT_MODEL, COARENA_FALLBACK_MODELS } from "./coarena";
 
-export type Provider = "coarena" | "xai" | "openai" | "deepseek" | "mistral" | "gemini";
+export type Provider = "coarena" | "base44" | "xai" | "openai" | "deepseek" | "mistral" | "gemini";
 export type BotStatus = "idle" | "working" | "waiting" | "done" | "error";
 export type Shape = "circle" | "squircle" | "triangle" | "hex" | "diamond" | "blob" | "pill" | "star";
 export type ToolName = "search" | "browse" | "click" | "type" | "pdf" | "whatsapp" | "remember" | "ask_bot";
 
 export const PROVIDERS: Record<Provider, { label: string; color: string; models: string[]; keyUrl: string; keyHint: string; default?: boolean }> = {
+  base44: { label: "Base44 Superagent", color: "#5b5bd6", models: ["base44-superagent"], keyUrl: "", keyHint: "Built in" },
   coarena: { label: "Coarena", color: "#0a84ff", models: COARENA_FALLBACK_MODELS, keyUrl: "https://coarena.ai", keyHint: "coa_…", default: true },
   xai: { label: "Grok · xAI", color: "#111111", models: ["grok-4", "grok-4-fast", "grok-3", "grok-3-mini", "grok-code-fast-1"], keyUrl: "https://console.x.ai", keyHint: "xai-…" },
   openai: { label: "OpenAI", color: "#10a37f", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini", "gpt-5", "gpt-5-mini", "o4-mini"], keyUrl: "https://platform.openai.com/api-keys", keyHint: "sk-…" },
@@ -19,7 +20,7 @@ export const PROVIDERS: Record<Provider, { label: string; color: string; models:
 };
 
 /** All providers that speak the OpenAI-compatible chat-completions dialect. */
-export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "xai", "openai", "deepseek", "mistral"];
+export const OPENAI_COMPATIBLE: Provider[] = ["coarena", "base44", "xai", "openai", "deepseek", "mistral"];
 
 export const TOOL_INFO: Record<ToolName, { label: string; desc: string }> = {
   search: { label: "Web search", desc: "Search the web for current information" },
@@ -287,7 +288,7 @@ export const useStore = create<State>()(
 export interface LiveBrowser { botId: string; botName: string; url: string; title?: string; screenshot?: string; label: string; loading: boolean }
 export type RunState = "idle" | "running" | "done" | "error";
 export interface FlowRun { running: boolean; active: number; status: RunState[]; outputs: string[]; output: RunState; link?: string; linkLabel?: string; error?: string; finishedAt?: number }
-export type RightTab = "computer" | "activity" | "files";
+export type RightTab = "browser" | "activity" | "files";
 interface Runtime {
   live: Record<string, string | null>;
   controllers: Record<string, AbortController>;
@@ -308,7 +309,7 @@ interface Runtime {
 }
 export const useRuntime = create<Runtime>()((set) => ({
   live: {}, controllers: {}, browser: null, browserMin: false, approvals: {}, serverOnline: false, toast: null,
-  drawer: false, rightOpen: false, rightTab: "computer", flowRuns: {},
+  drawer: false, rightOpen: false, rightTab: "browser", flowRuns: {},
   models: COARENA_FALLBACK_MODELS, modelsLoading: false, takeover: null, preferredBot: null,
   set: (p) => set(p),
   showToast: (t) => { set({ toast: t }); setTimeout(() => set((s) => (s.toast === t ? { toast: null } : s)), 2600); },

@@ -1,10 +1,12 @@
 // @ts-nocheck
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight } from "lucide-react";
+import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, History, FileText } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
 import { runBot, stopBot } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey } from "../lib/providers";
 import { isFreeModel, prettyModel } from "../lib/coarena";
+import HistorySheet from "./HistorySheet";
+import DocumentSheet from "./DocumentSheet";
 import BotAvatar, { StatusDot } from "./BotAvatar";
 import MessageItem from "./MessageItem";
 import { Sheet, MenuButton } from "./ui";
@@ -28,6 +30,8 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   const [preview, setPreview] = useState<string | null>(null);
   const [device, setDevice] = useState<"phone" | "tablet" | "desktop">("desktop");
   const [modelOpen, setModelOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
   const [customModel, setCustomModel] = useState("");
   const models = useRuntime((s) => s.models);
   const modelsLoading = useRuntime((s) => s.modelsLoading);
@@ -104,11 +108,13 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
           </button>
           <div className="flex-1" />
           <button onClick={() => setModelOpen(true)} className="press lg-pill hidden h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium lg:flex">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: hasKey ? "#34c759" : "#ff9500" }} />{bot.agentId ? "Mistral Agent" : prettyModel(bot.model)}<ChevronDown size={12} />
+            <span className="h-1.5 w-1.5 rounded-full" style={{ background: hasKey ? "#34c759" : "#ff9500" }} />Auto<ChevronDown size={12} />
           </button>
+          <button onClick={() => setDocsOpen(true)} title="Documents" className="press hidden h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill sm:flex"><FileText size={17} /></button>
+          <button onClick={() => setHistoryOpen(true)} title="Chat history" className="press flex h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill"><History size={17} /></button>
           <button onClick={() => { if (confirm(`Clear chat with ${bot.name}?`)) clearThread(botId); }} title="Clear chat" className="press flex h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill"><Trash2 size={17} /></button>
           <button onClick={onEdit} title="Agent settings" className="press flex h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill"><SlidersHorizontal size={17} /></button>
-          <button onClick={() => setRT({ rightOpen: !rightOpen, rightTab: "computer" })} title="Computer"
+          <button onClick={() => setRT({ rightOpen: !rightOpen, rightTab: "browser" })} title="Computer"
             className={cn("press relative flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all", rightOpen ? "bg-[#007aff] text-white shadow-[0_6px_18px_rgba(0,122,255,.35)]" : "lg-pill text-label")}>
             <Monitor size={16} /><span className="hidden sm:inline">Computer</span>
             {busy && <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-[#34c759]" />}
@@ -124,7 +130,6 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               <div className="relative"><div className="absolute inset-0 scale-150 rounded-full blur-2xl" style={{ background: bot.color, opacity: 0.25 }} /><BotAvatar shape={bot.shape} color={bot.color} status={bot.status} size={92} /></div>
               <div className="mt-5 text-[28px] font-bold tracking-tight">{bot.name}</div>
               <div className="mt-1 max-w-sm text-[15px] text-label2">{bot.title} · {PROVIDERS[bot.provider].label}{bot.agentId ? " Agent" : ""}</div>
-              {!bot.agentId && <div className="mt-0.5 text-[12.5px] text-label3">{bot.model}</div>}
 
             </div>
           ) : (
@@ -138,7 +143,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
 
       {/* Fixed composer */}
       <div className="pb-safe relative z-10 shrink-0 px-3 pt-1 md:px-8">
-        <div className="mx-auto w-full max-w-[800px]">
+        <div className="mx-auto w-full max-w-[900px]">
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {files.map((f, i) => (
@@ -152,7 +157,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
           <div
             data-busy={busy ? "true" : "false"}
             data-sending={sending ? "true" : "false"}
-            className={cn("composer-field lg-card rounded-[26px] px-2 pt-2 pb-2 transition-shadow", listening && "ring-2 ring-[#ff3b30]/60")}
+            className={cn("composer-field lg-card composer-premium rounded-[30px] px-2.5 pt-2.5 pb-2.5 transition-all", listening && "ring-2 ring-[#ff3b30]/60")}
           >
             {busy && (
               <button onClick={() => setRT({ rightOpen: true, rightTab: "activity" })} className="press mb-1 flex w-full items-center gap-2 rounded-2xl px-2 py-1 text-left text-[12.5px]">
@@ -167,27 +172,30 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !(e.nativeEvent as any).isComposing && window.innerWidth >= 768) { e.preventDefault(); send(); } }}
               placeholder={listening ? (lang === "bn" ? "শুনছি…" : "Listening…") : lang === "bn" ? `${bot.name} কে বার্তা লিখুন` : `Message ${bot.name}`}
-              className="block max-h-[200px] w-full resize-none bg-transparent px-3 py-1.5 text-[16px] leading-6 outline-none placeholder:text-label3"
+              className="block max-h-[220px] w-full resize-none bg-transparent px-3.5 py-2 text-[16.5px] leading-7 outline-none placeholder:text-label3"
             />
             <div className="mt-1 flex items-center gap-1">
               <button onClick={() => fileRef.current?.click()} title="Attach" className="press flex h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill"><Paperclip size={18} /></button>
               <input ref={fileRef} type="file" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
               <button onClick={() => setModelOpen(true)} className="press flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-fill px-2.5 text-[12.5px] font-medium text-label">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: hasKey ? "#34c759" : "#ff9500" }} />
-                <span className="truncate">{PROVIDERS[bot.provider].label.replace(" · xAI", "")} · {bot.agentId ? "Agent" : prettyModel(bot.model)}</span><ChevronDown size={12} className="shrink-0" />
+                <span className="truncate">Auto</span><ChevronDown size={12} className="shrink-0" />
               </button>
               <div className="flex-1" />
               <button onClick={toggleMic} title="Voice" className={cn("press flex h-9 w-9 items-center justify-center rounded-full", listening ? "bg-[#ff3b30] text-white" : "text-label2 hover:bg-fill")}><Mic size={18} /></button>
               {busy ? (
                 <button onClick={() => stopBot(botId)} className="press flex h-9 w-9 items-center justify-center rounded-full bg-label text-[var(--surface)]"><Square size={12} fill="currentColor" /></button>
               ) : (
-                <button onClick={() => send()} disabled={!input.trim() && !files.length} className="press flex h-9 w-9 items-center justify-center rounded-full bg-[#007aff] text-white shadow-[0_4px_14px_rgba(0,122,255,.4)] transition-all disabled:bg-fill2 disabled:text-label3 disabled:shadow-none"><ArrowUp size={19} strokeWidth={2.6} /></button>
+                <button onClick={() => send()} disabled={!input.trim() && !files.length} className="press flex h-11 w-11 items-center justify-center rounded-full bg-[#007aff] text-white shadow-[0_8px_22px_rgba(0,122,255,.45)] transition-all hover:scale-[1.04] active:scale-95 disabled:bg-fill2 disabled:text-label3 disabled:shadow-none"><ArrowUp size={20} strokeWidth={2.8} /></button>
               )}
             </div>
           </div>
-          <div className="mt-1.5 pb-0.5 text-center text-[11px] text-label3">Coarena · {bot.name} {lang === "bn" ? "বাংলায় উত্তর দেবে" : "may make mistakes — verify important info"}</div>
+          <div className="mt-1.5 pb-0.5 text-center text-[11px] text-label3">Nspaces · {bot.name} {lang === "bn" ? "বাংলায় উত্তর দেবে" : "may make mistakes — verify important info"}</div>
         </div>
       </div>
+
+      <HistorySheet botId={botId} open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <DocumentSheet open={docsOpen} onClose={() => setDocsOpen(false)} agentName={bot.name} />
 
       {/* Model switcher */}
       <Sheet open={modelOpen} onClose={() => setModelOpen(false)} title="Model">
