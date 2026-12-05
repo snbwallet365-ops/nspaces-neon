@@ -135,7 +135,7 @@ export default function BrainView() {
   };
 
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Brain" sub="Long-term memory shared by all Agents — relevant memories are recalled automatically."
         right={<div className="mb-1.5 flex gap-1">
           <button onClick={() => fileRef.current?.click()} title="Import" className="press flex h-9 w-9 items-center justify-center rounded-full text-[#007aff] hover:bg-fill"><Upload size={20} /></button>

@@ -229,7 +229,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
               style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>{name[0]?.toUpperCase() ?? "C"}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-semibold">{name}</span>
-              <span className="flex items-center gap-1 text-[11.5px] text-label2"><span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />Coarena Free · connected</span>
+              <span className="flex items-center gap-1 text-[11.5px] text-label2"><span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />Nspaces AI · connected</span>
             </span>
             <ChevronsUpDown size={14} className="shrink-0 text-label3" />
           </button>

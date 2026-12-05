@@ -55,10 +55,10 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
   return createPortal(
     <div className="fixed inset-0 z-[68]" role="dialog" aria-modal="true" aria-label="Account">
       <div className="fade-in absolute inset-0 bg-black/10 backdrop-blur-[1px] md:bg-transparent md:backdrop-blur-none" onClick={onClose} />
-      <div ref={cardRef} className={cn("pop lg-card !absolute overflow-hidden rounded-[26px]",
+      <div ref={cardRef} className={cn("pop lg-card !absolute flex flex-col overflow-hidden rounded-[26px]",
         "inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+10px)] max-h-[82dvh] md:inset-x-auto md:bottom-[86px] md:left-3 md:w-[340px]")}>
         {/* Account header */}
-        <div className="relative px-5 pt-5 pb-4">
+        <div className="relative shrink-0 px-5 pt-5 pb-4">
           <div className="pointer-events-none absolute -top-10 right-0 h-32 w-32 rounded-full bg-[#0a84ff]/20 blur-2xl" />
           <div className="relative flex items-center gap-3.5">
             <div className="logo-shine flex h-14 w-14 items-center justify-center rounded-[18px] text-[24px] font-black text-white"
@@ -77,6 +77,7 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
           </div>
         </div>
 
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* Quick tiles */}
         <div className="grid grid-cols-2 gap-2 px-4 pb-3">
           <button onClick={() => setSettings((s) => ({ ...s, theme: dark ? "light" : "dark" }))} className="press flex items-center gap-2.5 rounded-[16px] bg-fill p-3 text-left">
@@ -106,7 +107,9 @@ export default function ProfileMenu({ open, onClose, onNavigate }: { open: boole
           <Row I={Keyboard} bg="#5856d6" title="Keyboard shortcuts" subtitle="⌘B sidebar · ⌘. computer · ⌘J theme" onClick={() => toast("⌘B sidebar · ⌘. computer · ⌘J theme")} />
         </div>
 
-        <div className="flex items-center gap-2 px-5 pb-4">
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 px-5 pb-4">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0a84ff]/12 text-[#0a84ff]"><Sparkles size={12} /></span>
           <span className="flex-1 text-[11.5px] text-label3">Nspaces · v1.0</span>
           <Button variant="ghost" onClick={async () => { try { await signOut(); onClose(); } catch { toast("Could not sign out. Please try again."); } }}

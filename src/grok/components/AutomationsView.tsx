@@ -52,7 +52,7 @@ export default function AutomationsView() {
   const move = (i: number, d: number) => { if (!edit) return; const s = [...edit.steps]; const j = i + d; if (j < 0 || j >= s.length) return; [s[i], s[j]] = [s[j], s[i]]; setEdit({ ...edit, steps: s }); };
 
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Automations" sub="Chain Agents into real-time flows — each step's output feeds the next."
         right={<button onClick={() => setEdit(blank())} className="press mb-1.5 flex h-9 items-center gap-1.5 rounded-full bg-[#007aff] px-3.5 text-[14px] font-semibold text-white shadow-[0_6px_18px_rgba(0,122,255,.35)]"><Plus size={17} strokeWidth={2.5} /> New flow</button>} />
 

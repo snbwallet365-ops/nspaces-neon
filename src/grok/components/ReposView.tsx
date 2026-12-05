@@ -68,7 +68,7 @@ export default function ReposView() {
   const shownFiles = useMemo(() => files.filter((f) => !fileQ.trim() || f.path.toLowerCase().includes(fileQ.trim().toLowerCase())).slice(0, 300), [files, fileQ]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-[52px] shrink-0 items-center gap-2 px-4 shadow-[inset_0_-0.5px_0_var(--sep)]">
         {repo ? (
           <button onClick={() => { setRepo(null); setPath(null); }} className="press flex h-8 w-8 items-center justify-center rounded-full text-label2 hover:bg-fill"><ArrowLeft size={17} /></button>

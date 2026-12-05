@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Nspaces — AI Agent Workspace" },
-      { name: "description", content: "Nspaces — a real AI agent workspace: browser agents, visa & legal experts, PDF generation, automations and long-term memory. Powered by the Coarena Free Model API." },
+      { name: "description", content: "Nspaces — a real AI agent workspace: browser agents, visa & legal experts, PDF generation, automations and long-term memory. Powered by the Nspaces AI engine." },
       { property: "og:title", content: "Nspaces — AI Agent Workspace" },
       { property: "og:description", content: "A real AI agent workspace for browsing, documents, automations and memory." },
       { property: "og:type", content: "website" },

@@ -104,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // safe-area aware bars, so pinch-zoom would only shift controls.
       { name: "viewport", content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" },
       { title: "Nspaces — AI Agent Workspace" },
-      { name: "description", content: "Nspaces — a real AI agent workspace. Chat with agents that browse the web, build PDFs, run automations and remember what matters — powered by the Coarena Free Model API." },
+      { name: "description", content: "Nspaces — a real AI agent workspace. Chat with agents that browse the web, build PDFs, run automations and remember what matters — powered by the Nspaces AI engine." },
       { name: "theme-color", content: "#eef1f8" },
       { name: "color-scheme", content: "light dark" },
       { name: "format-detection", content: "telephone=no" },

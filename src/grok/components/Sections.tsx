@@ -72,7 +72,7 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
   const [url, setUrl] = useState("");
 
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Computer & Browser" sub="Watch agents browse in real time — click the screen to take control. On wide screens it opens beside the chat." />
       <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 md:mx-7">
         <button onClick={() => { onOpenBot(botId || "browser"); useRuntime.getState().set({ rightOpen: true, rightTab: "browser" }); }}
@@ -152,7 +152,7 @@ export function RoutinesView() {
     setEdit(null);
   };
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Routines" sub="Agents wake up on a schedule and work without a prompt." right={<button onClick={() => setEdit({ botId: bots[0]?.id, everyMinutes: 1440, name: "", prompt: "" })} className="press mb-1.5 flex h-9 w-9 items-center justify-center rounded-full text-[#007aff] hover:bg-fill"><Plus size={24} /></button>} />
       <div className="px-4 md:px-7">
         <Group footer="Routines run while the app is open (desktop, PWA or the local server tab). You'll get a notification when they finish if enabled in Settings.">
@@ -273,7 +273,7 @@ function CoarenaCard() {
             style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>C</span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[18px] font-bold tracking-tight">Coarena Free Model API</span>
+              <span className="text-[18px] font-bold tracking-tight">Nspaces AI · Free Model API</span>
               <span className="rounded-full bg-[#0a84ff]/12 px-2 py-px text-[10.5px] font-bold uppercase tracking-wide text-[#0a84ff]">Default provider</span>
             </div>
             <div className="mt-0.5 text-[13px] text-label2">
@@ -433,7 +433,7 @@ export function ConnectionsView() {
   };
 
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Connections" sub="Keys are stored only on this device and sent directly to each provider." />
       <div className="px-4 md:px-7">
         <CoarenaCard />
@@ -522,7 +522,7 @@ export function SettingsView() {
   const set = (p: Partial<typeof settings>) => setSettings((s) => ({ ...s, ...p }));
 
   return (
-    <div className="h-full overflow-y-auto pb-10">
+    <div className="min-h-0 flex-1 overflow-y-auto pb-10">
       <LargeTitle title="Settings" />
       <div className="px-4 md:px-7">
         <div className="mb-7 flex items-center gap-3 rounded-[22px] bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
@@ -541,7 +541,7 @@ export function SettingsView() {
 
         <Group header="Access control" footer="Super Admin only: eye toggles decide which areas each seat sees, live across tabs."><AccessControl /></Group>
 
-      <Group header="Coarena Free Model API" footer="One key powers every agent. Models load live from /v1/models; you can override the model per agent from the chat header.">
+      <Group header="Nspaces AI · Free Model API" footer="One key powers every agent. Models load live from /v1/models; you can override the model per agent from the chat header.">
           <Row icon={<KeyRound size={17} />} iconBg="#0a84ff" title={settings.keys.coarena ? "API key connected" : "Workspace key active"} subtitle={settings.keys.coarena ? `${settings.keys.coarena.slice(0, 6)}…${settings.keys.coarena.slice(-4)} · one key for all agents` : "COARENA_API_KEY on the server · nothing stored in the app"}
             right={<a href="#/connections" onClick={(e) => { e.preventDefault(); useRuntime.getState().set({ drawer: false }); window.dispatchEvent(new CustomEvent("coarena:navigate", { detail: "connections" })); }} className="rounded-full bg-[#007aff] px-3 py-1.5 text-[13px] font-semibold text-white">Manage</a>} />
           <Row icon={<Sparkles size={17} />} iconBg="#5e5ce6" title="Model catalogue" subtitle={`${models.length} model${models.length === 1 ? "" : "s"} available · ${models[0] ?? "—"}`}

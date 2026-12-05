@@ -55,13 +55,13 @@ function AuthScreen() {
       if (mode === "in") {
         const d = await post("signin");
         if (!d.ok) { setError(d.error || "Invalid login credentials"); return; }
-        signInSeat(d.user?.email ?? email.trim());
+        signInSeat(d.user?.email ?? email.trim(), (d.user?.role ?? role) as Role);
         setPassword("");
         await navigate({ to: "/", replace: true });
       } else {
         const d = await post("signup", { name: name.trim(), role });
         if (!d.ok) { setError(d.error || "Could not create the account."); return; }
-        signInSeat(d.user?.email ?? email.trim());
+        signInSeat(d.user?.email ?? email.trim(), (d.user?.role ?? role) as Role);
         await navigate({ to: "/", replace: true });
       }
     } catch {

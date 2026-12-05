@@ -139,21 +139,36 @@ export function subscribeRbac(fn: Listener): () => void {
 /** Seats created through sign-up: real users who are not on the fixed roster. */
 const CLIENT_DEFAULT: AreaId[] = ["agents", "skills", "brain"];
 
+/** Role chosen at sign-in, kept next to the seat so a Neon account keeps it. */
+const ROLE_KEY = "nspaces.roles";
+
+function roleFor(email: string): Role | null {
+  const map = readJson<Record<string, Role>>(ROLE_KEY, {});
+  return map[email] ?? null;
+}
+
 export function seatByEmail(email: string | null | undefined): Seat | null {
   const e = (email ?? "").trim().toLowerCase();
   if (!e) return null;
   const known = SEATS.find((s) => s.email === e);
   if (known) return known;
-  // Anyone who signs up keeps a client seat instead of an empty workspace.
-  return { email: e, name: e.split("@")[0], role: "client", scope: ["client"] };
+  // Accounts created through the app carry the role picked on the auth screen.
+  const role = roleFor(e) ?? "super_admin";
+  return { email: e, name: e.split("@")[0], role, scope: [role === "client" ? "client" : "workspace"] };
 }
 
 export function currentSeat(): Seat | null {
   return seatByEmail(readJson<string | null>(SEAT_KEY, null));
 }
 
-export function signInSeat(email: string): Seat | null {
-  const seat = seatByEmail(email);
+export function signInSeat(email: string, role?: Role): Seat | null {
+  const e = (email ?? "").trim().toLowerCase();
+  if (role) {
+    const map = readJson<Record<string, Role>>(ROLE_KEY, {});
+    map[e] = role;
+    writeJson(ROLE_KEY, map);
+  }
+  const seat = seatByEmail(e);
   if (!seat) return null;
   writeJson(SEAT_KEY, seat.email);
   return seat;

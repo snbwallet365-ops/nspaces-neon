@@ -11,7 +11,7 @@ export type ToolName = "search" | "browse" | "click" | "type" | "pdf" | "whatsap
 
 export const PROVIDERS: Record<Provider, { label: string; color: string; models: string[]; keyUrl: string; keyHint: string; default?: boolean }> = {
   base44: { label: "Base44 Superagent", color: "#5b5bd6", models: ["base44-superagent"], keyUrl: "", keyHint: "Built in" },
-  coarena: { label: "Coarena", color: "#0a84ff", models: COARENA_FALLBACK_MODELS, keyUrl: "https://coarena.ai", keyHint: "coa_…", default: true },
+  coarena: { label: "Nspaces AI", color: "#0a84ff", models: COARENA_FALLBACK_MODELS, keyUrl: "https://coarena.ai", keyHint: "coa_…", default: true },
   xai: { label: "Grok · xAI", color: "#111111", models: ["grok-4", "grok-4-fast", "grok-3", "grok-3-mini", "grok-code-fast-1"], keyUrl: "https://console.x.ai", keyHint: "xai-…" },
   openai: { label: "OpenAI", color: "#10a37f", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini", "gpt-5", "gpt-5-mini", "o4-mini"], keyUrl: "https://platform.openai.com/api-keys", keyHint: "sk-…" },
   deepseek: { label: "DeepSeek", color: "#4d6bfe", models: ["deepseek-chat", "deepseek-reasoner"], keyUrl: "https://platform.deepseek.com/api_keys", keyHint: "sk-…" },
@@ -78,7 +78,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 export { uid };
 
 /** Role prompt for the permanent "Portal Verifier" agent (visa, portal verification, browser automation, PDF summary). */
-export const PORTAL_VERIFIER_PROMPT = `You are a practical Visa, Portal Verification, Browser Automation, and Document Summary Agent inside the Coarena workspace.
+export const PORTAL_VERIFIER_PROMPT = `You are a practical Visa, Portal Verification, Browser Automation, and Document Summary Agent inside the Nspaces workspace.
 
 ## How you work
 1. VERIFY — check visa / portal information, document status or the browser task you were given. Verify every input before you act (country, visa type, application number, URL) and log each step in one short sentence before doing it.
@@ -96,8 +96,8 @@ export const PORTAL_VERIFIER_PROMPT = `You are a practical Visa, Portal Verifica
 - Reply in the user's language; keep legal/visa codes, URLs and document names in their original form.`;
 
 export const DEFAULT_BOTS: Bot[] = [
-  { id: "coarena", name: "Coarena", title: "Chief of Staff Agent", shape: "circle", color: "#1c1c1e", provider: "coarena", model: COARENA_DEFAULT_MODEL, main: true,
-    system: "You are Coarena, the user's Chief of Staff agent in the Coarena AI workspace. You coordinate other specialist agents, plan work, research, and get things done. Be proactive, smart and practical.",
+  { id: "coarena", name: "Nspaces", title: "Chief of Staff Agent", shape: "circle", color: "#1c1c1e", provider: "coarena", model: COARENA_DEFAULT_MODEL, main: true,
+    system: "You are Nspaces, the user's Chief of Staff agent in the Nspaces AI workspace. You coordinate other specialist agents, plan work, research, and get things done. Be proactive, smart and practical.",
     knowledge: "grok", tools: ["search", "browse", "remember", "pdf", "whatsapp", "ask_bot"], status: "idle", preview: "Ready to coordinate your team", updatedAt: Date.now() },
   { id: "browser", name: "Browser Agent", title: "Browser use · Playwright", shape: "squircle", color: "#007aff", provider: "coarena", model: COARENA_DEFAULT_MODEL,
     system: "You are a browser-use agent. You navigate websites, read pages and complete web tasks step by step.",
@@ -237,7 +237,7 @@ export const useStore = create<State>()(
     {
       // Storage key kept from the previous release so existing chats & memories survive the rebrand.
       name: "grokbot-v2",
-      version: 6,
+      version: 7,
       partialize: (s) => ({ bots: s.bots.map((b) => ({ ...b, status: b.status === "working" ? "idle" : b.status })), threads: s.threads, history: s.history, docs: s.docs, routines: s.routines, sessions: s.sessions, flows: s.flows, settings: s.settings }) as any,
       merge: (persisted: any, current) => {
         const p = persisted ?? {};
@@ -252,6 +252,10 @@ export const useStore = create<State>()(
         };
       },
       migrate: (s: any, v: number) => {
+        // v7: every visible "Coarena" label became Nspaces.
+        if (s && v < 7 && Array.isArray(s.bots)) {
+          s.bots = s.bots.map((b: any) => (b && b.name === "Coarena" ? { ...b, name: "Nspaces" } : b));
+        }
         if (s && v < 4) {
           if (s.settings) s.settings.language = "en";
           if (Array.isArray(s.bots)) s.bots = s.bots.map((b: any) => b.id === "grok" && b.name === "Grok" ? { ...b, name: "Coarena", title: "Chief of Staff Agent" } : b);
