@@ -5,9 +5,11 @@ import { Sparkles } from "lucide-react";
 import { useStore, useRuntime } from "./lib/store";
 import { checkServer, runBot } from "./lib/agent";
 import { runFlow } from "./lib/flows";
+import { useTeam, previewEmail, setPreviewEmail } from "./lib/team";
 import Sidebar, { NAV, type Section } from "./components/Sidebar";
 import ChatView from "./components/ChatView";
 import ReposView from "./components/ReposView";
+import BuildView from "./components/BuildView";
 import BackBar from "./components/BackBar";
 import SkillsView from "./components/SkillsView";
 import DriveView from "./components/DriveView";
@@ -15,7 +17,7 @@ import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
 import AutomationsView from "./components/AutomationsView";
-import { BrowserView, RoutinesView, ConnectionsView, SettingsView } from "./components/Sections";
+import { BrowserView, RemoteView, RoutinesView, ConnectionsView, SettingsView } from "./components/Sections";
 
 const useWidth = () => {
   const [w, setW] = useState(window.innerWidth);
@@ -108,6 +110,8 @@ export default function App() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ns-collapsed") === "1");
   const [editor, setEditor] = useState<{ open: boolean; id: string | null; preset?: any }>({ open: false, id: null });
   const autoTurn = useRef<string | null>(null);
+  const team = useTeam();
+  const previewMember = team.team.find((m) => m.member_email === previewEmail());
 
   useEffect(() => { localStorage.setItem("ns-collapsed", collapsed ? "1" : "0"); }, [collapsed]);
   useEffect(() => { if (!activeId || !bots.find((b) => b.id === activeId)) setActiveId(bots[0]?.id ?? null); }, [bots, activeId]);
@@ -212,9 +216,11 @@ export default function App() {
 
   const content = () => {
     switch (section) {
+      case "build": return <BuildView />;
       case "repos": return <ReposView />;
       case "skills": return <SkillsView />;
       case "drive": return <DriveView />;
+      case "remote": return <RemoteView />;
       case "browser": return <BrowserView onOpenBot={selectBot} onNewBot={(preset) => setEditor({ open: true, id: null, preset })} />;
       case "brain": return <BrainView />;
       case "automations": return <AutomationsView />;
@@ -235,12 +241,18 @@ export default function App() {
   };
 
   const SECTION_LABEL: Record<string, string> = {
-    repos: "Agents", skills: "Agents", drive: "Agents", browser: "Agents", brain: "Agents",
+    build: "Agents", repos: "Agents", skills: "Agents", drive: "Agents", browser: "Agents", brain: "Agents",
     automations: "Agents", routines: "Agents", connections: "Agents", settings: "Agents",
   };
 
   const main = (
-    <main onTouchStart={onAgentTouchStart} onTouchMove={onAgentTouchMove} onTouchEnd={onAgentTouchEnd} key={section === "agents" ? "agents" : section} className="lg-card fade-in relative z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden md:rounded-[26px]">
+    <main onTouchStart={onAgentTouchStart} onTouchMove={onAgentTouchMove} onTouchEnd={onAgentTouchEnd} key={section === "agents" ? "agents" : section} className="lg-card page-in relative z-10 flex h-full min-w-0 flex-1 flex-col overflow-hidden md:rounded-[26px]">
+      {previewMember && (
+        <div className="flex shrink-0 items-center gap-2 bg-[#5e5ce6] px-4 py-2 text-[13px] font-semibold text-white">
+          <span className="truncate">Previewing {previewMember.name || previewMember.member_email} · {previewMember.role === "co_admin" ? "Co-admin" : previewMember.role}</span>
+          <button onClick={() => { setPreviewEmail(null); setSection("settings"); }} className="ml-auto shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-[12.5px]">Exit preview</button>
+        </div>
+      )}
       {section !== "agents" && <BackBar label={SECTION_LABEL[section] ?? "Agents"} onBack={() => setSection("agents")} />}
       {content()}
     </main>

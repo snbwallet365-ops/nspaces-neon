@@ -97,10 +97,10 @@ export function LargeTitle({ title, right, sub }: { title: string; right?: React
     <div className="pt-safe px-4 pt-3 pb-2 md:px-7 md:pt-7">
       <div className="mb-2 md:hidden"><MenuButton /></div>
       <div className="flex items-end gap-3">
-        <h1 className="fade-up flex-1 text-[34px] font-bold leading-tight tracking-[-0.025em]">{title}</h1>
+        <h1 className="fade-up title-glow flex-1 text-[37px] font-extrabold leading-[1.08] tracking-[-0.03em]">{title}</h1>
         {right}
       </div>
-      {sub && <div className="mt-1 text-[15px] text-label2">{sub}</div>}
+      {sub && <div className="mt-2.5 text-[15.5px] leading-snug text-label2">{sub}</div>}
     </div>
   );
 }

@@ -56,8 +56,44 @@ export const Route = createFileRoute('/api/github')({
               branch: r.default_branch,
               updated: r.updated_at,
               url: r.html_url,
+              homepage: r.homepage || '',
+              live: r.homepage || `https://${r.name}.vercel.app`,
             }))
             return Response.json({ ok: true, repos })
+          }
+
+          if (action === 'probe') {
+            const target = String(body['url'] || '')
+            if (!/^https?:\/\//.test(target)) return Response.json({ ok: false, error: 'url is required' }, { status: 400 })
+            try {
+              const r = await fetch(target, { redirect: 'follow', headers: { 'User-Agent': 'nspaces-agent' } })
+              const html = await r.text()
+              const title = (html.match(/<title[^>]*>([^<]{0,120})/i) || [])[1] || ''
+              const xfo = r.headers.get('x-frame-options') || ''
+              const csp = r.headers.get('content-security-policy') || ''
+              const blocked = /deny|sameorigin/i.test(xfo) || /frame-ancestors/i.test(csp)
+              return Response.json({ ok: true, status: r.status, title: title.trim(), embeddable: !blocked, finalUrl: r.url })
+            } catch (e) {
+              return Response.json({ ok: true, status: 0, title: '', embeddable: true, error: (e as Error).message })
+            }
+          }
+
+          if (action === 'live') {
+            const urls = Array.isArray(body['urls']) ? (body['urls'] as string[]) : []
+            const out: Record<string, { status: number; title: string }> = {}
+            const probeOne = async (u: string) => {
+              try {
+                const ctrl = new AbortController()
+                const t = setTimeout(() => ctrl.abort(), 7000)
+                const r = await fetch(u, { redirect: 'follow', signal: ctrl.signal, headers: { 'User-Agent': 'nspaces-agent' } })
+                clearTimeout(t)
+                const html = await r.text()
+                const title = (html.match(/<title[^>]*>([^<]{0,90})/i) || [])[1] || ''
+                out[u] = { status: r.status, title: title.trim() }
+              } catch { out[u] = { status: 0, title: '' } }
+            }
+            for (let i = 0; i < urls.length; i += 8) await Promise.all(urls.slice(i, i + 8).map(probeOne))
+            return Response.json({ ok: true, live: out })
           }
 
           if (!owner || !repo) return Response.json({ ok: false, error: 'owner and repo are required' }, { status: 400 })
@@ -96,6 +132,20 @@ export const Route = createFileRoute('/api/github')({
               body: JSON.stringify({ message, content: Buffer.from(content, 'utf8').toString('base64'), ...(branch ? { branch } : {}), ...(sha ? { sha } : {}) }),
             })
             return Response.json({ ok: true, path, commit: put.commit?.sha, url: put.commit?.html_url })
+          }
+
+          if (action === 'delete') {
+            const path = String(body['path'] || '')
+            if (!path) return Response.json({ ok: false, error: 'path is required' }, { status: 400 })
+            const branch = String(body['branch'] || '')
+            const message = String(body['message'] || `chore: delete ${path}`)
+            const api = `${base}/contents/${encodeURIComponent(path)}`
+            const cur = await gh(`${api}${branch ? `?ref=${branch}` : ''}`, token)
+            const del = await gh(api, token, {
+              method: 'DELETE',
+              body: JSON.stringify({ message, sha: cur.sha, ...(branch ? { branch } : {}) }),
+            })
+            return Response.json({ ok: true, path, commit: del.commit?.sha, url: del.commit?.html_url })
           }
 
           return Response.json({ ok: false, error: `unknown action: ${action}` }, { status: 400 })

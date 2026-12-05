@@ -10,7 +10,7 @@ import { cn } from "../utils/cn";
 
 const SHAPES: Shape[] = ["circle", "squircle", "triangle", "hex", "diamond", "blob", "pill", "star"];
 const COLORS = ["#1c1c1e", "#007aff", "#34c759", "#ff9500", "#ff3b30", "#5856d6", "#af52de", "#ff2d55", "#00c7be", "#fa520f", "#4d6bfe", "#a2845e"];
-const KNOW = [["", "None"], ["grok", "Coarena agent harness"], ["visa", "Visa & refusals"], ["legal", "Legal drafting"], ["pdf", "PDF documents"], ["base44", "App builder (Base44)"], ["browser", "Browser-use"]] as const;
+const KNOW = [["", "None"], ["grok", "Nspaces agent harness"], ["visa", "Visa & refusals"], ["legal", "Legal drafting"], ["pdf", "PDF documents"], ["base44", "App builder (Base44)"], ["browser", "Browser-use"]] as const;
 const BROWSER_AGENT: Partial<Bot> = {
   name: "Browser Pilot",
   title: "Browser automation · live preview",

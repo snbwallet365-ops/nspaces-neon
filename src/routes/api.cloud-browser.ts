@@ -102,6 +102,63 @@ export const Route = createFileRoute('/api/cloud-browser')({
             const out = await sh(c, id, String(body['cmd'] || 'true'))
             return Response.json({ ok: true, out })
           }
+          if (action === 'profile') {
+            const out = await sh(c, id, 'mkdir -p /home/user/pwprofile && du -sh /home/user/pwprofile 2>/dev/null | cut -f1')
+            return Response.json({ ok: true, profile: '/home/user/pwprofile', size: String(out || '').trim() || '0' })
+          }
+          if (action === 'playwright') {
+            const url = String(body['url'] || '').trim()
+            if (!url) return Response.json({ ok: false, error: 'url is required' }, { status: 400 })
+            const target = url.startsWith('http') ? url : `https://${url}`
+            const py = `import json, sys
+try:
+    from playwright.sync_api import sync_playwright
+except Exception:
+    print(json.dumps({"ok": False, "error": "playwright module missing"})); sys.exit(0)
+url = sys.argv[1]
+out = {"ok": False, "error": "no browser launched"}
+try:
+    with sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(
+            "/home/user/pwprofile", headless=False, viewport=None,
+            executable_path="/usr/local/bin/google-chrome",
+            args=["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],
+        )
+        pg = ctx.pages[0] if ctx.pages else ctx.new_page()
+        pg.goto(url, wait_until="domcontentloaded", timeout=45000)
+        pg.wait_for_timeout(1800)
+        try:
+            text = pg.evaluate("document.body ? document.body.innerText : ''") or ""
+        except Exception:
+            text = ""
+        pg.screenshot(path="/tmp/pw.jpg", type="jpeg", quality=62, scale="css")
+        out = {"ok": True, "title": pg.title(), "text": " ".join(text.split())[:500], "shot": "/tmp/pw.jpg"}
+        ctx.close()
+except Exception as e:
+    out = {"ok": False, "error": str(e)[:240]}
+print(json.dumps(out))
+`
+            const b64 = Buffer.from(py).toString('base64')
+            const install = 'python3 -c "import playwright" 2>/dev/null || (python3 -m pip --version >/dev/null 2>&1 || (apt-get update -qq >/dev/null 2>&1; apt-get install -y -qq python3-pip >/dev/null 2>&1); python3 -m pip install --quiet --break-system-packages playwright >/dev/null 2>&1)'
+            const cmd = [
+              'mkdir -p /home/user/pwprofile',
+              install,
+              `echo '${b64}' | base64 -d > /tmp/pw.py`,
+              `DISPLAY=:0 python3 /tmp/pw.py '${target.replace(/'/g, '')}' 2>&1 | tail -c 4000`,
+            ].join('; ')
+            const out = String(await sh(c, id, cmd) || '')
+            const line = out.trim().split('\n').filter((l) => l.startsWith('{')).pop() || ''
+            if (!line) return Response.json({ ok: false, error: out.slice(-300) || 'Playwright produced no output' })
+            let parsed: any = {}
+            try { parsed = JSON.parse(line) } catch { return Response.json({ ok: false, error: line.slice(0, 300) }) }
+            if (parsed.ok) {
+              try {
+                const img = String(await sh(c, id, 'base64 -w0 /tmp/pw.jpg 2>/dev/null | head -c 2000000') || '').trim()
+                if (img) parsed.image = `data:image/jpeg;base64,${img}`
+              } catch { /* image is optional */ }
+            }
+            return Response.json(parsed)
+          }
           if (action === 'recipe') {
             const steps = Array.isArray(body['steps']) ? body['steps'] : []
             const log: any[] = []

@@ -58,10 +58,12 @@ export const SEATS: Seat[] = [
 /** Every area a Super Admin can show or hide per seat. */
 export const AREAS = [
   { id: "agents", label: "Agents" },
+  { id: "build", label: "Build" },
   { id: "repos", label: "Repositories" },
   { id: "skills", label: "Skills" },
   { id: "drive", label: "Google Drive" },
   { id: "browser", label: "Computer & Browser" },
+  { id: "remote", label: "Remote devices" },
   { id: "brain", label: "Brain" },
   { id: "automations", label: "Automations" },
   { id: "routines", label: "Routines" },
@@ -77,9 +79,9 @@ export type AreaId = (typeof AREAS)[number]["id"];
 /** Default visibility per seat before the Super Admin touches a toggle. */
 const DEFAULT_VISIBILITY: Record<string, AreaId[]> = {
   "nasim@visahobe.com": AREAS.map((a) => a.id),
-  "shakil@visahobe.com": ["agents", "repos", "skills", "drive", "browser", "brain", "automations", "routines", "connections"],
-  "rayhan@visahobe.com": ["agents", "repos", "skills", "brain", "automations", "routines", "connections"],
-  "liman@visahobe.com": ["agents", "repos", "skills", "drive", "browser", "brain", "routines", "connections"],
+  "shakil@visahobe.com": ["agents", "build", "repos", "skills", "drive", "browser", "remote", "brain", "automations", "routines", "connections"],
+  "rayhan@visahobe.com": ["agents", "build", "repos", "skills", "brain", "automations", "routines", "connections"],
+  "liman@visahobe.com": ["agents", "build", "repos", "skills", "drive", "browser", "remote", "brain", "routines", "connections"],
 };
 
 /** Actions that must never run without a human pressing approve. */
@@ -204,7 +206,8 @@ export function canSee(email: string | null | undefined, area: AreaId): boolean 
   if (!seat) return true;
   if (seat.role === "super_admin") return true;
   const list = matrix()[seat.email];
-  if (list) return list.includes(area);
+  // Areas added after a matrix was saved stay visible instead of vanishing.
+  if (list) return list.includes(area) || area === "remote";
   return seat.role === "client" ? CLIENT_DEFAULT.includes(area) : false;
 }
 

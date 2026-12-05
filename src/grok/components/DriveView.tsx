@@ -1,8 +1,10 @@
 // @ts-nocheck
 import { useEffect, useState } from "react";
-import { HardDrive, Upload, Download, RefreshCw, Loader2, Link2, ShieldCheck, X } from "lucide-react";
-import { connectDrive, downloadFromDrive, driveConnected, getDriveToken, listDriveFiles, setDriveToken, uploadToDrive, GOOGLE_CLIENT_ID, type DriveFile } from "../lib/drive";
+import { HardDrive, Upload, Download, RefreshCw, Loader2, Link2, ShieldCheck, X, FilePlus2, FileText, Save, ExternalLink, Copy } from "lucide-react";
+import VisaDocs from "./VisaDocs";
+import { cloneDriveFile, connectDrive, createDoc, downloadFromDrive, driveConnected, getDriveToken, isGoogleDoc, listDriveFiles, readDoc, setDriveToken, updateDoc, uploadToDrive, GOOGLE_CLIENT_ID, type DriveFile } from "../lib/drive";
 import { useRuntime } from "../lib/store";
+import { LargeTitle } from "./ui";
 
 export default function DriveView() {
   const toast = useRuntime((s) => s.showToast);
@@ -11,6 +13,9 @@ export default function DriveView() {
   const [busy, setBusy] = useState("");
   const [connected, setConnected] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
+  const [doc, setDoc] = useState<{ id: string; title: string; text: string } | null>(null);
+  const [docBusy, setDocBusy] = useState("");
+  const [newTitle, setNewTitle] = useState("");
 
   useEffect(() => {
     setConnected(driveConnected());
@@ -66,19 +71,50 @@ export default function DriveView() {
     toast(tokenInput.trim() ? "Access token saved" : "Token cleared");
   }
 
-  return (
-    <div className="mx-auto w-full max-w-[900px] px-4 pb-24 pt-4">
-      <div className="flex items-center gap-2">
-        <h1 className="text-[26px] font-bold tracking-[-0.03em]">Google Drive</h1>
-        <span className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-semibold text-label2">
-          {mode === "oauth" ? "connected" : mode === "api-key" ? "public files only" : "not connected"}
-        </span>
-        <div className="flex-1" />
-        <button onClick={() => void load()} className="press grid h-9 w-9 place-items-center rounded-full bg-fill" title="Refresh">
-          {busy === "load" ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
-        </button>
-      </div>
+  async function newDoc() {
+    const title = newTitle.trim() || `Untitled ${new Date().toLocaleDateString()}`;
+    setDocBusy("create");
+    try {
+      const r = await createDoc(title, "");
+      setDoc({ id: r.fileId, title, text: "" });
+      setNewTitle("");
+      toast("Google Doc created");
+      void load();
+    } catch (e: any) { toast(String(e?.message).slice(0, 110)); } finally { setDocBusy(""); }
+  }
 
+  async function openDoc(f: DriveFile) {
+    setDocBusy("open");
+    try {
+      const d = await readDoc(f.id);
+      setDoc({ id: f.id, title: d.title || f.name, text: d.text });
+    } catch (e: any) { toast(String(e?.message).slice(0, 110)); } finally { setDocBusy(""); }
+  }
+
+  async function saveDoc() {
+    if (!doc) return;
+    setDocBusy("save");
+    try { await updateDoc(doc.id, doc.text); toast("Doc saved"); void load(); }
+    catch (e: any) { toast(String(e?.message).slice(0, 110)); } finally { setDocBusy(""); }
+  }
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto pb-24">
+      <LargeTitle
+        title="Google Drive"
+        sub="Your files, uploaded and downloaded through this app."
+        right={
+          <div className="flex items-center gap-2 pb-1.5">
+            <span className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-semibold text-label2">
+              {mode === "oauth" ? "connected" : mode === "api-key" ? "public files only" : "not connected"}
+            </span>
+            <button onClick={() => void load()} className="press grid h-9 w-9 place-items-center rounded-full bg-fill" title="Refresh">
+              {busy === "load" ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
+            </button>
+          </div>
+        }
+      />
+      <div className="mx-auto w-full max-w-[900px] px-4">
       <div className="mt-3 rounded-[16px] border border-sep bg-surface p-4">
         {connected ? (
           <div className="flex items-center gap-2">
@@ -121,6 +157,35 @@ export default function DriveView() {
         <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
       </label>
 
+      <div className="-mx-0 mt-4"><VisaDocs /></div>
+
+      {mode === "oauth" && (
+        <div className="mt-3 rounded-[16px] border border-sep bg-surface p-3">
+          <div className="flex items-center gap-2">
+            <FilePlus2 size={15} className="text-[#0a84ff]" />
+            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="New Google Doc title" className="h-9 min-w-0 flex-1 rounded-[10px] bg-fill px-2.5 text-[13px] outline-none" />
+            <button onClick={() => void newDoc()} disabled={docBusy === "create"} className="press rounded-full bg-[#0a84ff] px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60">
+              {docBusy === "create" ? "Creating…" : "Create"}
+            </button>
+          </div>
+          {doc && (
+            <div className="mt-3">
+              <div className="flex items-center gap-2 pb-1.5">
+                <FileText size={14} className="text-label2" />
+                <div className="min-w-0 flex-1 truncate text-[13px] font-semibold">{doc.title}</div>
+                <a href={`https://docs.google.com/document/d/${doc.id}/edit`} target="_blank" rel="noreferrer" className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-label2"><ExternalLink size={14} /></a>
+                <button onClick={() => void saveDoc()} disabled={docBusy === "save"} className="press flex items-center gap-1.5 rounded-full bg-[#0a84ff] px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60">
+                  {docBusy === "save" ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save
+                </button>
+                <button onClick={() => setDoc(null)} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-label2"><X size={14} /></button>
+              </div>
+              <textarea value={doc.text} onChange={(e) => setDoc({ ...doc, text: e.target.value })} rows={10} spellCheck={false}
+                className="w-full resize-y rounded-[12px] border border-sep bg-background p-2.5 text-[13px] leading-relaxed outline-none" />
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 space-y-1.5">
         {busy === "load" && files.length === 0 && (
           <div className="flex items-center gap-2 py-5 text-[13px] text-label2"><Loader2 size={15} className="animate-spin" /> Reading Drive…</div>
@@ -134,6 +199,12 @@ export default function DriveView() {
                 {f.mimeType?.split(".").pop()} {f.size ? `· ${Math.round(Number(f.size) / 1024)} KB` : ""} {f.modifiedTime ? `· ${new Date(f.modifiedTime).toLocaleDateString()}` : ""}
               </div>
             </div>
+            <button onClick={async () => { try { const c = await cloneDriveFile(f.id, `${f.name} (copy)`); toast(`Cloned: ${c.name}`); void load(); } catch (e: any) { toast(String(e?.message).slice(0, 90)); } }} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-label2" title="Clone">
+              <Copy size={14} />
+            </button>
+            {isGoogleDoc(f) && (
+              <button onClick={() => void openDoc(f)} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-[#0a84ff]" title="Open in editor"><FileText size={14} /></button>
+            )}
             <button onClick={async () => { try { await downloadFromDrive(f.id, f.name); toast("Downloading"); } catch (e: any) { toast(String(e?.message).slice(0, 90)); } }} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-label2" title="Download">
               <Download size={14} />
             </button>
@@ -142,6 +213,7 @@ export default function DriveView() {
         {busy !== "load" && files.length === 0 && mode !== "none" && (
           <p className="py-4 text-center text-[12.5px] text-label2">No files visible. In public-key mode only link-shared files appear.</p>
         )}
+      </div>
       </div>
     </div>
   );

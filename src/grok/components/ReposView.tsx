@@ -1,9 +1,10 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, FileCode2, FolderGit2, GitCommitHorizontal, Loader2, RefreshCw, Search } from "lucide-react";
+import { LargeTitle } from "./ui";
+import { ArrowLeft, Check, ChevronRight, ExternalLink, FileCode2, FilePlus2, FolderGit2, GitCommitHorizontal, Loader2, MonitorPlay, RefreshCw, Rocket, Search, Trash2, TriangleAlert } from "lucide-react";
 
-/** GitHub from inside the app: pick any repo, open a file, edit and commit it. */
-type Repo = { full: string; name: string; owner: string; private: boolean; branch: string; updated: string; url: string };
+/** GitHub from inside the app: pick any repo, watch it live, then add, edit or remove files. */
+type Repo = { full: string; name: string; owner: string; private: boolean; branch: string; updated: string; url: string; homepage?: string; live?: string };
 
 const call = async (body: any) => {
   const r = await fetch("/api/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -18,6 +19,7 @@ export default function ReposView() {
   const [err, setErr] = useState<string | null>(null);
 
   const [repo, setRepo] = useState<Repo | null>(null);
+  const [tab, setTab] = useState<"live" | "files">("live");
   const [files, setFiles] = useState<{ path: string; size: number }[]>([]);
   const [fileQ, setFileQ] = useState("");
   const [path, setPath] = useState<string | null>(null);
@@ -26,23 +28,76 @@ export default function ReposView() {
   const [sha, setSha] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  const [liveUrl, setLiveUrl] = useState("");
+  const [liveStatus, setLiveStatus] = useState<{ status: number; title: string; embeddable: boolean } | null>(null);
+  const [frameKey, setFrameKey] = useState(0);
+  const [probing, setProbing] = useState(false);
+  const [liveMap, setLiveMap] = useState<Record<string, { status: number; title: string }>>({});
+  const [liveOnly, setLiveOnly] = useState(true);
+  const [checkingLive, setCheckingLive] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishNote, setPublishNote] = useState("");
+
+  const checkLive = async (list: Repo[]) => {
+    setCheckingLive(true);
+    try {
+      const urls = list.map((r) => r.live || `https://${r.name}.vercel.app`);
+      for (let i = 0; i < urls.length; i += 20) {
+        const d = await call({ action: "live", account, urls: urls.slice(i, i + 20) });
+        if (d.ok) setLiveMap((m) => ({ ...m, ...d.live }));
+      }
+    } catch { /* ignore */ } finally { setCheckingLive(false); }
+  };
+
   const loadRepos = async (acct = account) => {
     setBusy(true); setErr(null);
     try {
       const d = await call({ action: "repos", account: acct });
       if (!d.ok) throw new Error(d.error || "Could not load repositories");
-      setRepos(d.repos || []);
+      const list: Repo[] = d.repos || [];
+      setRepos(list);
+      void checkLive(list);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
-  useEffect(() => { loadRepos(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => {
+    loadRepos();
+    const m = location.hash.match(/#repo\/([^/]+)\/([^/]+)/);
+    if (m) {
+      const [, owner, name] = m;
+      void (async () => {
+        const d = await call({ action: "tree", account: "nasim", owner, repo: name });
+        const r: Repo = { full: `${owner}/${name}`, name, owner, private: false, branch: d.branch || "main", updated: new Date().toISOString(), url: `https://github.com/${owner}/${name}`, live: `https://${name}.vercel.app` };
+        void openRepo(r, true);
+      })();
+    }
+    /* eslint-disable-next-line */
+  }, []);
 
-  const openRepo = async (r: Repo) => {
-    setBusy(true); setErr(null); setRepo(r); setFiles([]); setPath(null); setDone(null);
+  const probe = async (url: string) => {
+    setProbing(true);
     try {
-      const d = await call({ action: "tree", account, owner: r.owner, repo: r.name });
-      if (!d.ok) throw new Error(d.error || "Could not read the repository");
-      setFiles(d.files || []);
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+      const d = await call({ action: "probe", account, url });
+      setLiveStatus({ status: d.status || 0, title: d.title || "", embeddable: d.embeddable !== false });
+    } catch { setLiveStatus(null); } finally { setProbing(false); }
+  };
+
+  const loadTree = async (r: Repo) => {
+    const d = await call({ action: "tree", account, owner: r.owner, repo: r.name });
+    if (!d.ok) throw new Error(d.error || "Could not read the repository");
+    setFiles(d.files || []);
+  };
+
+  const pushRepoPage = (r: Repo) => {
+    try { window.history.pushState({ repoPage: r.full }, "", `#repo/${r.owner}/${r.name}`); } catch { /* ignore */ }
+  };
+
+  const openRepo = async (r: Repo, fromUrl = false) => {
+    if (!fromUrl) pushRepoPage(r);
+    setBusy(true); setErr(null); setRepo(r); setFiles([]); setPath(null); setDone(null); setTab("live"); setLiveStatus(null);
+    const url = r.live || r.homepage || `https://${r.name}.vercel.app`;
+    setLiveUrl(url);
+    try { await loadTree(r); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    void probe(url);
   };
 
   const openFile = async (p: string) => {
@@ -55,37 +110,99 @@ export default function ReposView() {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
+  const newFile = () => {
+    setPath(""); setContent(""); setSha(null); setDone(null);
+    setMessage("feat: add new file");
+  };
+
   const commit = async () => {
+    if (!path.trim()) { setErr("Give the file a path first"); return; }
     setBusy(true); setErr(null); setDone(null);
     try {
       const d = await call({ action: "commit", account, owner: repo!.owner, repo: repo!.name, path, content, message, branch: repo!.branch });
       if (!d.ok) throw new Error(d.error || "Commit failed");
       setDone(d.url || d.commit);
+      setSha(null);
+      await loadTree(repo!);
+      setFrameKey((k) => k + 1);
+      void probe(liveUrl);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
 
-  const shown = useMemo(() => repos.filter((r) => !q.trim() || r.full.toLowerCase().includes(q.trim().toLowerCase())), [repos, q]);
+  const publish = async () => {
+    setPublishing(true); setPublishNote("Committing…");
+    try {
+      if (path !== null && path.trim()) {
+        const c = await call({ action: "commit", account, owner: repo!.owner, repo: repo!.name, path, content, message: message || `chore: update ${path}`, branch: repo!.branch });
+        if (!c.ok) throw new Error(c.error || "Commit failed");
+        setDone(c.url || c.commit); setSha(null);
+      }
+      await loadTree(repo!);
+      setPublishNote("Waiting for the live site…");
+      for (let i = 0; i < 10; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const d = await call({ action: "probe", account, url: liveUrl });
+        if (d.ok && d.status >= 200 && d.status < 400) {
+          setLiveStatus({ status: d.status, title: d.title || "", embeddable: d.embeddable !== false });
+          setFrameKey((k) => k + 1);
+          setPublishNote(`Published · live now (${d.status})`);
+          break;
+        }
+        setPublishNote(`Waiting for the live site… ${(i + 1) * 4}s`);
+      }
+    } catch (e) { setErr((e as Error).message); setPublishNote(""); }
+    finally { setPublishing(false); }
+  };
+
+  const removeFile = async (p: string) => {
+    if (!confirm(`Delete ${p} from ${repo!.full}?`)) return;
+    setBusy(true); setErr(null); setDone(null);
+    try {
+      const d = await call({ action: "delete", account, owner: repo!.owner, repo: repo!.name, path: p, branch: repo!.branch, message: `chore: delete ${p}` });
+      if (!d.ok) throw new Error(d.error || "Delete failed");
+      setDone(d.url || d.commit);
+      if (path === p) { setPath(null); setContent(""); }
+      await loadTree(repo!);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const isLive = (r: Repo) => {
+    const st = liveMap[r.live || `https://${r.name}.vercel.app`];
+    return !!st && st.status >= 200 && st.status < 400;
+  };
+  const isDead = (r: Repo) => {
+    const st = liveMap[r.live || `https://${r.name}.vercel.app`];
+    return !!st && !(st.status >= 200 && st.status < 400);
+  };
+  // Unknown status counts as live: the list appears at once instead of waiting
+  // for every probe to come back and showing an empty screen.
+  const shown = useMemo(() => repos
+    .filter((r) => !q.trim() || r.full.toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((r) => !liveOnly || !isDead(r)), [repos, q, liveOnly, liveMap]);
   const shownFiles = useMemo(() => files.filter((f) => !fileQ.trim() || f.path.toLowerCase().includes(fileQ.trim().toLowerCase())).slice(0, 300), [files, fileQ]);
+  const liveOn = !!liveStatus && liveStatus.status >= 200 && liveStatus.status < 400;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-[52px] shrink-0 items-center gap-2 px-4 shadow-[inset_0_-0.5px_0_var(--sep)]">
-        {repo ? (
-          <button onClick={() => { setRepo(null); setPath(null); }} className="press flex h-8 w-8 items-center justify-center rounded-full text-label2 hover:bg-fill"><ArrowLeft size={17} /></button>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[16px] font-semibold">{repo ? repo.full : "Repositories"}</div>
-          <div className="truncate text-[11.5px] text-label2">{repo ? `${repo.branch} · ${files.length} files` : "Read and commit to any repo from here"}</div>
-        </div>
-        <select value={account} onChange={(e) => { setAccount(e.target.value); loadRepos(e.target.value); }} className="h-8 rounded-full bg-fill px-2 text-[12px] font-medium text-label outline-none">
-          <option value="nasim">Nasim8499</option>
-          <option value="ops">snbwallet365-ops</option>
-        </select>
-        <button onClick={() => (repo ? openRepo(repo) : loadRepos())} className="press flex h-8 w-8 items-center justify-center rounded-full text-label2 hover:bg-fill"><RefreshCw size={15} className={busy ? "animate-spin" : ""} /></button>
-      </div>
+      {!repo && (
+        <LargeTitle
+          title="Repositories"
+          sub="Open any repo live, then edit, add or remove files."
+          right={
+            <div className="flex items-center gap-2 pb-1.5">
+              <select value={account} onChange={(e) => { setAccount(e.target.value); loadRepos(e.target.value); }} className="h-9 rounded-full bg-fill px-2.5 text-[12.5px] font-medium text-label outline-none">
+                <option value="nasim">Nasim8499</option>
+                <option value="ops">snbwallet365-ops</option>
+              </select>
+              <button onClick={() => loadRepos()} className="press flex h-9 w-9 items-center justify-center rounded-full bg-fill text-label2"><RefreshCw size={15} className={busy ? "animate-spin" : ""} /></button>
+            </div>
+          }
+        />
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
         {err && <div className="mt-3 rounded-[12px] bg-[#ff3b30]/10 p-3 text-[12.5px] text-[#ff3b30]">{err}</div>}
+        {done && <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#34c759]/12 p-3 text-[12.5px] text-[#248a3d]"><Check size={14} /> Committed — live site refreshing</div>}
 
         {!repo && (
           <>
@@ -94,66 +211,146 @@ export default function ReposView() {
                 <Search size={15} className="text-label2" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search repositories" className="h-10 w-full bg-transparent text-[15px] outline-none placeholder:text-label3" />
               </div>
-            </div>
-            {busy && !shown.length && <div className="flex justify-center py-10"><Loader2 className="animate-spin text-label2" /></div>}
-            {shown.map((r) => (
-              <button key={r.full} onClick={() => openRepo(r)} className="press flex w-full items-center gap-3 py-3 text-left shadow-[inset_0_-0.5px_0_var(--sep)]">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-fill text-label2"><FolderGit2 size={17} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14.5px] font-medium">{r.name}</span>
-                  <span className="block truncate text-[11.5px] text-label2">{r.owner} · {r.branch} · {new Date(r.updated).toLocaleDateString()}</span>
-                </span>
-                {r.private && <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-[10.5px] font-semibold text-label2">Private</span>}
-              </button>
-            ))}
-          </>
-        )}
-
-        {repo && !path && (
-          <>
-            <div className="sticky top-0 z-10 bg-surface pb-2 pt-3">
-              <div className="flex items-center gap-2 rounded-[14px] bg-fill px-3">
-                <Search size={15} className="text-label2" />
-                <input value={fileQ} onChange={(e) => setFileQ(e.target.value)} placeholder="Search files" className="h-10 w-full bg-transparent text-[15px] outline-none placeholder:text-label3" />
+              <div className="mt-2 flex items-center gap-2">
+                <button onClick={() => setLiveOnly((v) => !v)} className={`press rounded-full px-3 py-1 text-[13px] font-semibold ${liveOnly ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-fill text-label2"}`}>
+                  Live only {liveOnly ? "on" : "off"}
+                </button>
+                <span className="text-[13px] text-label2">{checkingLive ? "checking live…" : `${shown.length} live of ${repos.length}`}</span>
               </div>
             </div>
-            {shownFiles.map((f) => (
-              <button key={f.path} onClick={() => openFile(f.path)} className="press flex w-full items-center gap-2.5 py-2.5 text-left shadow-[inset_0_-0.5px_0_var(--sep)]">
-                <FileCode2 size={15} className="shrink-0 text-label2" />
-                <span className="min-w-0 flex-1 truncate text-[13.5px]">{f.path}</span>
-                <span className="shrink-0 text-[11px] text-label3">{Math.max(1, Math.round(f.size / 1024))}kb</span>
-              </button>
-            ))}
-          </>
-        )}
-
-        {repo && path && (
-          <div className="pt-3">
-            <div className="flex items-center justify-between gap-2 pb-2">
-              <div className="min-w-0 truncate text-[12.5px] font-medium text-label2">{path}</div>
-              <button onClick={() => { setPath(null); setDone(null); }} className="press shrink-0 text-[12.5px] font-semibold text-[#007aff]">Files</button>
-            </div>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              spellCheck={false}
-              className="h-[46vh] w-full resize-none rounded-[14px] border border-sep bg-surface p-3 font-mono text-[12.5px] leading-relaxed outline-none"
-            />
-            <div className="mt-2 flex items-center gap-2 rounded-[14px] bg-fill px-3">
-              <GitCommitHorizontal size={15} className="text-label2" />
-              <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Commit message" className="h-10 w-full bg-transparent text-[14px] outline-none placeholder:text-label3" />
-            </div>
-            <button onClick={commit} disabled={busy} className="press mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-[#007aff] text-[15px] font-semibold text-white disabled:opacity-40">
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <GitCommitHorizontal size={16} />} Commit to {repo.branch}
-            </button>
-            {done && (
-              <div className="mt-2 flex items-center gap-2 rounded-[12px] bg-[#34c759]/12 p-3 text-[12.5px] text-[#1c8a3c]">
-                <Check size={15} /> Committed. {String(done).startsWith("http") ? <a href={done} target="_blank" rel="noreferrer" className="font-semibold underline">Open on GitHub</a> : done}
+            {!shown.length && (
+              <div className="mt-2">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-center gap-3 py-3.5 shadow-[inset_0_-0.5px_0_var(--sep)]">
+                    <span className="h-11 w-11 shrink-0 animate-pulse rounded-[13px] bg-fill" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block h-3.5 w-2/5 animate-pulse rounded-full bg-fill" />
+                      <span className="mt-2 block h-2.5 w-3/5 animate-pulse rounded-full bg-fill" />
+                    </span>
+                  </div>
+                ))}
+                <div className="pt-3 text-center text-[13px] text-label2">{busy ? "Loading repositories…" : "No repositories match this filter"}</div>
               </div>
             )}
-          </div>
+            {shown.map((r) => (
+              <button key={r.full} onClick={() => openRepo(r)} className="press bubble-in flex w-full items-center gap-3 py-3.5 text-left shadow-[inset_0_-0.5px_0_var(--sep)]">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[#007aff]/10 text-[#007aff]"><FolderGit2 size={20} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold tracking-[-0.01em]">{r.name}</span>
+                  <span className="block truncate text-[12.5px] text-label2">{r.owner} · {r.branch} · {new Date(r.updated).toLocaleDateString()}</span>
+                </span>
+                {isLive(r) ? <span className="shrink-0 rounded-full bg-[#34c759]/15 px-2.5 py-1 text-[12.5px] font-semibold text-[#248a3d]">Live</span>
+                  : r.private ? <span className="shrink-0 rounded-full bg-fill px-2 py-0.5 text-[13px] font-semibold text-label2">Private</span> : null}
+              </button>
+            ))}
+          </>
         )}
+
+        {repo && null}
       </div>
+
+      {repo && (
+        <div className="repo-page fixed inset-0 z-40 flex flex-col bg-surface">
+          <div className="flex h-[52px] shrink-0 items-center gap-2 px-4 shadow-[inset_0_-0.5px_0_var(--sep)]">
+            <button onClick={() => { setRepo(null); setPath(null); setLiveStatus(null); try { if (location.hash.startsWith("#repo/")) window.history.back(); } catch { /* ignore */ } }} className="press flex h-8 w-8 items-center justify-center rounded-full text-label2 hover:bg-fill"><ArrowLeft size={17} /></button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[16px] font-semibold">{repo.full}</div>
+              <div className="truncate text-[11.5px] text-label2">{repo.branch} · {files.length} files{liveOn ? " · live" : ""}</div>
+            </div>
+            <button onClick={publish} disabled={publishing} className="press flex items-center gap-1.5 rounded-full bg-[#007aff] px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-50">
+              {publishing ? <Loader2 size={13} className="animate-spin" /> : <Rocket size={13} />} Publish
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8">
+            {err && <div className="mt-3 rounded-[12px] bg-[#ff3b30]/10 p-3 text-[12.5px] text-[#ff3b30]">{err}</div>}
+            {done && <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#34c759]/12 p-3 text-[12.5px] text-[#248a3d]"><Check size={14} /> Committed to {repo.branch}</div>}
+            {publishNote && <div className="mt-2 text-[11.5px] text-label2">{publishNote}</div>}
+          <>
+            <div className="flex items-center gap-1.5 pt-3">
+              <button onClick={() => { setTab("live"); setPath(null); }} className={`press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${tab === "live" ? "bg-[#007aff] text-white" : "bg-fill text-label2"}`}><MonitorPlay size={14} /> Live</button>
+              <button onClick={() => setTab("files")} className={`press flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${tab === "files" ? "bg-[#007aff] text-white" : "bg-fill text-label2"}`}><FileCode2 size={14} /> Files · {files.length}</button>
+              <div className="flex-1" />
+              <button onClick={newFile} className="press flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]"><FilePlus2 size={14} /> New</button>
+            </div>
+
+            {tab === "live" && !path && (
+              <div className="mt-3">
+                <div className="flex items-center gap-2 pb-2">
+                  <span className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${liveOn ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-[#ff9500]/15 text-[#a05a00]"}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${liveOn ? "bg-[#34c759]" : "bg-[#ff9500]"}`} />
+                    {probing ? "checking" : liveOn ? `live · ${liveStatus?.status}` : "not reachable"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[11.5px] text-label3">{liveUrl.replace(/^https?:\/\//, "")}</span>
+                  <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press flex h-7 w-7 items-center justify-center rounded-full text-label2 hover:bg-fill"><RefreshCw size={14} /></button>
+                  <button onClick={() => window.open(liveUrl, "_blank")} className="press flex h-7 w-7 items-center justify-center rounded-full text-label2 hover:bg-fill"><ExternalLink size={14} /></button>
+                </div>
+                {liveStatus && !liveStatus.embeddable && (
+                  <div className="mb-2 flex items-start gap-2 rounded-[12px] bg-[#ff9500]/12 p-2.5 text-[11.5px] leading-snug text-[#a05a00]">
+                    <TriangleAlert size={14} className="mt-0.5 shrink-0" /> This site blocks embedding. Open it in a new tab to see it live.
+                  </div>
+                )}
+                <div className="overflow-hidden rounded-[16px] border border-sep bg-white">
+                  <iframe key={frameKey} src={liveUrl} title={`${repo.name} live`} className="h-[58vh] w-full bg-white" loading="lazy" referrerPolicy="no-referrer" />
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <input value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://your-deploy.vercel.app" className="h-9 min-w-0 flex-1 rounded-[12px] bg-fill px-3 text-[12.5px] outline-none" />
+                  <button onClick={() => { setFrameKey((k) => k + 1); void probe(liveUrl); }} className="press rounded-full bg-fill px-3 py-1.5 text-[12.5px] font-semibold text-[#007aff]">Load</button>
+                </div>
+                <button onClick={() => { setTab("files"); }} className="press mt-3 w-full rounded-[14px] bg-fill py-2.5 text-[13px] font-semibold text-[#007aff]">Edit this repo's files</button>
+              </div>
+            )}
+
+            {tab === "files" && !path && (
+              <>
+                <div className="sticky top-0 z-10 bg-surface pb-2 pt-3">
+                  <div className="flex items-center gap-2 rounded-[14px] bg-fill px-3">
+                    <Search size={15} className="text-label2" />
+                    <input value={fileQ} onChange={(e) => setFileQ(e.target.value)} placeholder="Search files" className="h-10 w-full bg-transparent text-[15px] outline-none placeholder:text-label3" />
+                  </div>
+                </div>
+                {shownFiles.map((f) => (
+                  <div key={f.path} className="flex items-center gap-2 py-2 shadow-[inset_0_-0.5px_0_var(--sep)]">
+                    <button onClick={() => openFile(f.path)} className="press flex min-w-0 flex-1 items-center gap-2.5 text-left">
+                      <FileCode2 size={15} className="shrink-0 text-label2" />
+                      <span className="min-w-0 flex-1 truncate text-[13.5px]">{f.path}</span>
+                      <span className="shrink-0 text-[11px] text-label3">{Math.max(1, Math.round(f.size / 1024))}kb</span>
+                    </button>
+                    <button onClick={() => removeFile(f.path)} className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#ff3b30] hover:bg-[#ff3b30]/10"><Trash2 size={14} /></button>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {path !== null && (
+              <div className="pt-3">
+                <div className="flex items-center gap-2 pb-2">
+                  {sha ? (
+                    <div className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-label2">{path}</div>
+                  ) : (
+                    <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="path/to/new-file.ts" className="h-8 min-w-0 flex-1 rounded-[10px] bg-fill px-2.5 font-mono text-[12px] outline-none" />
+                  )}
+                  <button onClick={() => { setPath(null); setDone(null); }} className="press shrink-0 text-[12.5px] font-semibold text-[#007aff]">Files</button>
+                  {sha && <button onClick={() => removeFile(path)} className="press flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#ff3b30] hover:bg-[#ff3b30]/10"><Trash2 size={14} /></button>}
+                </div>
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  spellCheck={false}
+                  className="h-[46vh] w-full resize-none rounded-[14px] border border-sep bg-surface p-3 font-mono text-[12.5px] leading-relaxed outline-none"
+                />
+                <div className="mt-2 flex items-center gap-2 rounded-[14px] bg-fill px-3">
+                  <GitCommitHorizontal size={15} className="text-label2" />
+                  <input value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Commit message" className="h-10 w-full bg-transparent text-[14px] outline-none placeholder:text-label3" />
+                </div>
+                <button onClick={commit} disabled={busy} className="press mt-2 flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#007aff] py-3 text-[14px] font-semibold text-white disabled:opacity-50">
+                  {busy ? <Loader2 size={16} className="animate-spin" /> : <GitCommitHorizontal size={16} />} {sha ? "Commit changes" : "Create file"}
+                </button>
+              </div>
+            )}
+          </>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

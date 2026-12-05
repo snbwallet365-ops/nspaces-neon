@@ -1,20 +1,23 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2 } from "lucide-react";
+import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2, Wand2, MonitorSmartphone } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
-export type Section = "agents" | "repos" | "skills" | "drive" | "browser" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "agents" | "repos" | "skills" | "drive" | "browser" | "remote" | "brain" | "automations" | "routines" | "connections" | "settings";
 import { canSee, currentSeat } from "../lib/rbac";
+import { allowedAreas, useTeam } from "../lib/team";
 
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
+  { id: "build", label: "Build", icon: Wand2, color: "#5e5ce6" },
   { id: "repos", label: "Repositories", icon: FolderGit2, color: "#24292f" },
   { id: "skills", label: "Skills", icon: Boxes, color: "#af52de" },
   { id: "drive", label: "Google Drive", icon: HardDrive, color: "#34c759" },
   { id: "browser", label: "Browser", icon: Globe, color: "#007aff" },
+  { id: "remote", label: "Remote devices", icon: MonitorSmartphone, color: "#ff375f" },
   { id: "brain", label: "Brain", icon: Brain, color: "#ff2d55" },
   { id: "automations", label: "Automations", icon: Workflow, color: "#af52de" },
   { id: "routines", label: "Routines", icon: Repeat, color: "#ff9500" },
@@ -185,7 +188,11 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {/* Navigation */}
         <div className={cn("mb-1 space-y-0.5", c && "flex flex-col items-center")}>
-          {(() => { const visible = NAV.filter((n) => canSee(currentSeat()?.email, n.id as any)); return (visible.length ? visible : NAV); })().map((n, i) => {
+          {(() => {
+            const granted = allowedAreas();
+            const visible = NAV.filter((n) => canSee(currentSeat()?.email, n.id as any) && (!granted || granted.includes(n.id as any)));
+            return visible.length ? visible : NAV.filter((n) => !granted || granted.includes(n.id as any));
+          })().map((n, i) => {
             const active = section === n.id; const bd = badge(n.id);
             return (
               <button key={n.id} title={n.label} onClick={() => { setSection(n.id); if (mobile) close(); }} style={{ animationDelay: `${i * 30}ms` }}

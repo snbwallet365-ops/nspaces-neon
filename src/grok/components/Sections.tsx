@@ -1,7 +1,8 @@
 // @ts-nocheck
 import AccessControl from "./AccessControl";
+import TeamAccess from "./TeamAccess";
 import { useEffect, useState } from "react";
-import { Globe, Play, Plus, Clock, ExternalLink, Server, CheckCircle2, XCircle, Loader2, Copy, MessageCircle, KeyRound, Download, Upload, Bell, ShieldCheck, Gauge, Thermometer, User, Smartphone, RotateCcw, Eye, EyeOff, Terminal, Sparkles, RefreshCw, Zap, Check, ThumbsUp, ThumbsDown, PanelRightOpen } from "lucide-react";
+import { Globe, Play, Plus, Clock, ExternalLink, Server, CheckCircle2, XCircle, Loader2, Copy, MessageCircle, KeyRound, Download, Upload, Bell, ShieldCheck, Gauge, Thermometer, User, Smartphone, RotateCcw, Eye, EyeOff, Terminal, Sparkles, RefreshCw, Zap, Check, ThumbsUp, ThumbsDown, PanelRightOpen, Search, Maximize2, MonitorSmartphone, X } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider, type Routine } from "../lib/store";
 import { listCoarenaModels, testKey, pingCoarenaServer, hasServerCoarenaKey, coarenaKeySource } from "../lib/providers";
 import { checkServer, quickBrowse, runBot } from "../lib/agent";
@@ -70,6 +71,29 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
     if (b?.tools.includes("browse")) setBotId(b.id);
   }, [prefId]);
   const [url, setUrl] = useState("");
+  const [pwUrl, setPwUrl] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwOut, setPwOut] = useState<any>(null);
+  const [pwErr, setPwErr] = useState("");
+  const [ask, setAsk] = useState("");
+  const [liveFull, setLiveFull] = useState(false);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<{ title: string; url: string; snippet: string }[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchErr, setSearchErr] = useState("");
+
+  const runSearch = async () => {
+    const query = q.trim();
+    if (!query || searching) return;
+    setSearching(true); setSearchErr("");
+    try {
+      const r = await fetch("/api/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, numResults: 6 }) });
+      const d = await r.json();
+      if (!d.ok) { setSearchErr(d.error || "Search is unavailable right now."); setHits([]); }
+      else { setHits(d.results || []); if (!d.results?.length) setSearchErr("No results for that search."); }
+    } catch { setSearchErr("Search is unavailable right now."); }
+    finally { setSearching(false); }
+  };
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-10">
@@ -85,7 +109,36 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         </button>
         <span className="text-[12px] text-label2">Split view · drag the divider to resize</span>
       </div>
-      <div className="mx-4 mb-6 md:mx-7"><LiveScreen interactive /></div>
+      <div className="mx-4 mb-3 md:mx-7">
+        <div className="browser-frame overflow-hidden rounded-[22px] bg-[var(--surface)] shadow-[0_18px_50px_-24px_rgba(11,18,48,.45)]">
+          <div className="flex h-8 items-center gap-1.5 border-b border-sep px-3">
+            <span className="h-2 w-2 rounded-full bg-[#ff5f57]" />
+            <span className="h-2 w-2 rounded-full bg-[#febc2e]" />
+            <span className="h-2 w-2 rounded-full bg-[#28c840]" />
+            <span className="ml-2 min-w-0 flex-1 truncate text-[13px] text-label2">Live browser</span>
+            <button onClick={() => setLiveFull(true)} className="press grid h-6 w-6 place-items-center rounded-full text-label2" title="Full screen">
+              <Maximize2 size={13} />
+            </button>
+          </div>
+          <LiveScreen interactive fill />
+        </div>
+      </div>
+
+      <Sheet open={liveFull} onClose={() => setLiveFull(false)} title="Live browser" size="full">
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="browser-frame m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-[var(--surface)]">
+            <LiveScreen interactive fill />
+          </div>
+        </div>
+      </Sheet>
+
+      <Group header="Ask the browser anything" className="mx-4 md:mx-7" footer="Type any task at any time — the agent drives the real browser and reports back here.">
+        <form onSubmit={(e) => { e.preventDefault(); const t = ask.trim(); if (!t) return; const b = browserBots[0]; if (b) { runBot(b.id, t); onOpenBot(b.id); } setAsk(""); }} className="flex items-center gap-2 px-3 py-2">
+          <Sparkles size={18} className="text-[#007aff]" />
+          <input value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="e.g. Open the Fiji immigration site and list the work permit steps" className={inputCls} />
+          <button disabled={!ask.trim() || !browserBots.length} className="press rounded-full bg-[#007aff] px-3.5 py-1.5 text-[15px] font-semibold text-white disabled:opacity-40">Run</button>
+        </form>
+      </Group>
       <ServerCard />
 
       {browserBots.length === 0 && (
@@ -106,12 +159,56 @@ export function BrowserView({ onOpenBot, onNewBot }: { onOpenBot: (id: string) =
         </div>
       </Group>
 
+      <Group header="Playwright · real browser profile" className="mx-4 md:mx-7" footer="Runs a real Chromium with a saved profile, so logins stay between runs.">
+        <form onSubmit={async (e) => { e.preventDefault(); const u = pwUrl.trim(); if (!u) return; setPwBusy(true); setPwOut(null); setPwErr("");
+          try {
+            const st = await fetch("/api/cloud-browser", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "start" }) }).then((r) => r.json());
+            if (!st.ok) throw new Error(st.error || "Cloud browser did not start");
+            const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "playwright", id: st.id, url: u.startsWith("http") ? u : `https://${u}` }) }).then((x) => x.json());
+            if (!r.ok) throw new Error(r.error || "Playwright run failed");
+            setPwOut(r);
+          } catch (err) { setPwErr((err as Error).message); } finally { setPwBusy(false); } }}
+          className="flex items-center gap-2 px-3 py-2">
+          <Terminal size={18} className="text-label2" />
+          <input value={pwUrl} onChange={(e) => setPwUrl(e.target.value)} placeholder="https://immigration.gov.fj" inputMode="url" autoCapitalize="off" className={inputCls} />
+          <button disabled={pwBusy || !pwUrl.trim()} className="press rounded-full bg-[#007aff] px-3.5 py-1.5 text-[15px] font-semibold text-white disabled:opacity-40">{pwBusy ? "Running…" : "Run"}</button>
+        </form>
+        {pwErr && <div className="px-4 pb-3 text-[13px] text-[#ff9500]">{pwErr}</div>}
+        {pwOut && (
+          <div className="px-3 pb-3">
+            <div className="mb-1.5 truncate text-[15px] font-semibold">{pwOut.title || "Page"}</div>
+            {pwOut.text && <div className="mb-2 line-clamp-3 text-[13px] leading-snug text-label2">{pwOut.text}</div>}
+            {pwOut.image && <img alt="Playwright screenshot" className="w-full rounded-[12px] border border-sep" src={`data:image/png;base64,${pwOut.image}`} />}
+          </div>
+        )}
+      </Group>
+
       <Group header="Open a page" className="mx-4 md:mx-7">
         <form onSubmit={(e) => { e.preventDefault(); if (url.trim()) quickBrowse(url.trim()); }} className="flex items-center gap-2 px-3 py-2">
           <Globe size={18} className="text-label2" />
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="example.com" inputMode="url" autoCapitalize="off" className={inputCls} />
           <button className="press rounded-full bg-grouped px-3 py-1.5 text-[14px] font-semibold text-[#007aff]">Open</button>
         </form>
+      </Group>
+
+      <Group header="Web search" className="mx-4 md:mx-7">
+        <form onSubmit={(e) => { e.preventDefault(); void runSearch(); }} className="flex items-center gap-2 px-3 py-2">
+          <Search size={18} className="text-label2" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything — visa rules, fees, embassy pages" className={inputCls} autoCapitalize="off" />
+          <button disabled={!q.trim() || searching} className="press rounded-full bg-[#007aff] px-3.5 py-1.5 text-[14px] font-semibold text-white disabled:opacity-40">{searching ? "Searching…" : "Search"}</button>
+        </form>
+        {searchErr && <div className="px-4 pb-3 text-[13px] text-[#ff9500]">{searchErr}</div>}
+        {hits.length > 0 && (
+          <div className="divide-y divide-separator border-t border-separator">
+            {hits.map((h) => (
+              <button key={h.url} onClick={() => window.open(h.url, "_blank")} className="block w-full px-4 py-3 text-left active:bg-fill2">
+                <div className="text-[15px] font-semibold leading-snug text-[#007aff]">{h.title}</div>
+                <div className="mt-0.5 truncate text-[12px] text-label3">{h.url.replace(/^https?:\/\//, "")}</div>
+                {h.snippet && <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-label2">{h.snippet}</div>}
+              </button>
+            ))}
+          </div>
+        )}
       </Group>
 
       <div className="mx-4 mb-2 flex items-center px-4 md:mx-7">
@@ -261,7 +358,7 @@ function CoarenaCard() {
   };
   const makeDefault = () => {
     bots.filter((b) => b.provider !== "coarena").forEach((b) => updateBot(b.id, { provider: "coarena", model: models[0] ?? b.model }));
-    toast("Every agent now uses Coarena");
+    toast("Every agent now uses Nspaces");
   };
 
   return (
@@ -324,7 +421,7 @@ function CoarenaCard() {
         <div className="relative mt-3 flex flex-wrap items-center gap-2 border-t border-sep pt-3">
           <button onClick={makeDefault} disabled={coarenaBots === bots.length}
             className="press flex items-center gap-1.5 rounded-full bg-[#007aff] px-3.5 py-1.5 text-[12.5px] font-semibold text-white shadow-[0_4px_14px_rgba(0,122,255,.3)] disabled:opacity-40 disabled:shadow-none">
-            <Zap size={12} fill="currentColor" />{coarenaBots === bots.length ? "All agents on Coarena" : "Use Coarena for every agent"}
+            <Zap size={12} fill="currentColor" />{coarenaBots === bots.length ? "All agents on Nspaces" : "Use Nspaces for every agent"}
           </button>
           <span className="text-[11.5px] text-label2">Models are fetched live from /v1/models</span>
         </div>
@@ -434,7 +531,7 @@ export function ConnectionsView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-10">
-      <LargeTitle title="Connections" sub="Keys are stored only on this device and sent directly to each provider." />
+      <LargeTitle title="Connections" sub="Keys stay on this device." />
       <div className="px-4 md:px-7">
         <CoarenaCard />
         <SetupStatus onFix={() => document.getElementById("ai-keys")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
@@ -449,7 +546,7 @@ export function ConnectionsView() {
         <BrowserKeyCard />
 
         <div id="ai-keys" />
-        <Group header="Other providers · bring your own key" footer="Coarena is already connected above. Add another provider only if you want a specific agent to use it.">
+        <Group header="Other providers" footer="Nspaces is already connected. Add another key only if an agent needs it.">
           {(Object.keys(PROVIDERS) as Provider[]).filter((p) => p !== "coarena").map((p) => <KeyRow key={p} p={p} />)}
         </Group>
       </div>
@@ -472,7 +569,7 @@ export function ConnectionsView() {
           <Group header="Your number" footer="Include country code, e.g. 447700900123">
             <Field label="Phone"><input value={wa.phone} onChange={(e) => setWa({ phone: e.target.value.replace(/[^\d]/g, "") })} inputMode="tel" placeholder="Country code + number" className={inputCls} /></Field>
           </Group>
-          <button disabled={wa.phone.length < 8} onClick={() => { setWa({ connected: true }); window.open(`https://wa.me/${wa.phone}?text=${encodeURIComponent("✅ Coarena Agent is connected to this WhatsApp.")}`, "_blank"); toast("WhatsApp connected"); }}
+          <button disabled={wa.phone.length < 8} onClick={() => { setWa({ connected: true }); window.open(`https://wa.me/${wa.phone}?text=${encodeURIComponent("✅ Nspaces Agent is connected to this WhatsApp.")}`, "_blank"); toast("WhatsApp connected"); }}
             className="press mb-7 w-full rounded-[14px] bg-[#25d366] py-3.5 text-[17px] font-semibold text-white disabled:opacity-40">One-tap connect & send test</button>
           <Group header="Optional · WhatsApp Cloud API" footer="For fully automatic sending (no tap), add a Meta WhatsApp Cloud API token and Phone Number ID from developers.facebook.com.">
             <Field label="Token"><input type="password" value={wa.token} onChange={(e) => { setWa({ token: e.target.value.trim() }); setWaTest("idle"); setWaMsg(""); }} placeholder="EAAG…" className={inputCls} /></Field>
@@ -512,7 +609,7 @@ export function SettingsView() {
   const exportData = () => {
     const s = useStore.getState();
     const data = JSON.stringify({ bots: s.bots, threads: s.threads, docs: s.docs, routines: s.routines, settings: { ...s.settings, browserKey: "", keys: { coarena: "", xai: "", openai: "", deepseek: "", mistral: "", gemini: "" } } }, null, 2);
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `coarena-backup-${Date.now()}.json`; a.click();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `nspaces-backup-${Date.now()}.json`; a.click();
   };
   const importData = () => {
     const i = document.createElement("input"); i.type = "file"; i.accept = "application/json";
@@ -523,14 +620,14 @@ export function SettingsView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pb-10">
-      <LargeTitle title="Settings" />
+      <LargeTitle title="Settings" sub="Your workspace, keys, agents and install — all on this device." />
       <div className="px-4 md:px-7">
         <div className="mb-7 flex items-center gap-3 rounded-[22px] bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,.04)]">
           <span className="flex h-14 w-14 items-center justify-center rounded-[18px] text-[22px] font-black text-white"
             style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>{(settings.userName || "Y").trim()[0]?.toUpperCase() ?? "Y"}</span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[18px] font-bold tracking-tight">{settings.userName || "You"}</div>
-            <div className="truncate text-[13px] text-label2">Coarena workspace · Free plan · this device</div>
+            <div className="truncate text-[13px] text-label2">Nspaces workspace · Free plan · this device</div>
           </div>
           <span className="flex items-center gap-1.5 rounded-full bg-[#34c759]/12 px-2.5 py-1 text-[12px] font-semibold text-[#34c759]"><span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />Active</span>
         </div>
@@ -538,6 +635,8 @@ export function SettingsView() {
         <Group>
           <Field label="Your name"><input value={settings.userName} onChange={(e) => set({ userName: e.target.value })} className={inputCls} /></Field>
         </Group>
+
+        <Group header="My stuff · people & access" footer="Add a teammate by email, make them co-admin, choose what they see and whether they can open and control your devices. Changes sync in real time."><div className="p-3"><TeamAccess /></div></Group>
 
         <Group header="Access control" footer="Super Admin only: eye toggles decide which areas each seat sees, live across tabs."><AccessControl /></Group>
 
@@ -563,7 +662,7 @@ export function SettingsView() {
 
         <Group header="Behaviour">
           <Row icon={<ShieldCheck size={17} />} iconBg="#34c759" title="Ask before actions" subtitle="Clicks, typing & WhatsApp sends" right={<Toggle on={settings.approvals} onChange={(v) => set({ approvals: v })} />} />
-          <Row icon={<ThumbsUp size={17} />} iconBg="#0a84ff" title="Send reply ratings" subtitle="Thumbs up/down go to Coarena /v1/feedback" right={<Toggle on={settings.feedback} onChange={(v) => set({ feedback: v })} />} />
+          <Row icon={<ThumbsUp size={17} />} iconBg="#0a84ff" title="Send reply ratings" subtitle="Thumbs up/down go to Nspaces /v1/feedback" right={<Toggle on={settings.feedback} onChange={(v) => set({ feedback: v })} />} />
           <Row icon={<Bell size={17} />} iconBg="#ff3b30" title="Notifications" subtitle="When an Agent finishes in background" right={<Toggle on={settings.notifications} onChange={async (v) => {
             if (v && typeof Notification !== "undefined") { const p = await Notification.requestPermission(); if (p !== "granted") { toast("Notifications blocked by browser"); return; } }
             set({ notifications: v });
@@ -591,6 +690,209 @@ export function SettingsView() {
           <Sparkles size={13} /> Nspaces · AI agent workspace · v1.0
         </div>
       </div>
+    </div>
+  );
+}
+
+type RemoteSession = { code: string; name: string; platform: string | null; width: number | null; height: number | null; live: boolean; updated_at: string; has_frame?: boolean; owner_email?: string | null; allow_control?: boolean; shared?: boolean };
+
+export function RemoteView() {
+  const [sessions, setSessions] = useState<RemoteSession[]>([]);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState<RemoteSession | null>(null);
+  const [frame, setFrame] = useState<{ image: string; at: string } | null>(null);
+  const [copied, setCopied] = useState("");
+  const [ctlId, setCtlId] = useState("");
+  const [ctlShot, setCtlShot] = useState("");
+  const [ctlBusy, setCtlBusy] = useState("");
+  const [ctlText, setCtlText] = useState("");
+  const [ctlLog, setCtlLog] = useState<string[]>([]);
+  const [remoteText, setRemoteText] = useState("");
+  const [sentCount, setSentCount] = useState(0);
+
+  /** Send one pointer or key event to the shared device. */
+  async function sendInput(code: string, event: Record<string, any>) {
+    setSentCount((n) => n + 1);
+    await fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "input", code, event }) }).catch(() => undefined);
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("/api/remote?action=list", { cache: "no-store" }).then((x) => x.json());
+      setSessions(Array.isArray(r.sessions) ? r.sessions : []);
+    } catch { /* offline */ }
+  }
+  useEffect(() => { void load(); const t = setInterval(() => void load(), 6000); return () => clearInterval(t); }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/api/remote?action=frame&code=${encodeURIComponent(open.code)}`, { cache: "no-store" }).then((x) => x.json());
+        if (alive && r?.frame) setFrame({ image: r.frame, at: r.updated_at });
+      } catch { /* keep last frame */ }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 1100);
+    return () => { alive = false; clearInterval(t); };
+  }, [open]);
+
+  async function create() {
+    setBusy("create");
+    try {
+      const r = await fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "create", name: name.trim() || "Remote device" }) }).then((x) => x.json());
+      if (r.code) { setName(""); await load(); }
+    } finally { setBusy(""); }
+  }
+
+  const link = (code: string) => `${location.origin}/remote/${code}`;
+
+  return (
+    <div className="pb-24">
+      <LargeTitle title="Remote devices" subtitle="Watch another PC, phone or tablet live, AnyDesk style" />
+      <Group header="Add a device" className="mx-4 md:mx-7" footer="Create a code, open its link on the other device and allow screen capture. Tap the screen to click there, type to send keys. Turn Control off to make it view only.">
+        <form onSubmit={(e) => { e.preventDefault(); void create(); }} className="flex items-center gap-2 px-3 py-2">
+          <MonitorSmartphone size={18} className="text-[#ff375f]" />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Device name, e.g. Office PC or iPhone" className={inputCls} />
+          <button disabled={busy === "create"} className="press rounded-full bg-[#ff375f] px-3.5 py-1.5 text-[15px] font-semibold text-white disabled:opacity-40">
+            {busy === "create" ? "Adding…" : "Add"}
+          </button>
+        </form>
+      </Group>
+
+      <Group header="Devices" className="mx-4 md:mx-7">
+        {sessions.length === 0 && <div className="px-3 py-4 text-[13px] text-label2">No devices yet. Add one above, then open its link on that device.</div>}
+        {sessions.map((s) => (
+          <div key={s.code} className="flex items-center gap-2.5 border-b border-sep px-3 py-2.5 last:border-0">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${s.live ? "bg-[#34c759]" : "bg-[#c7c7cc]"}`} />
+            <button onClick={() => { setFrame(null); setRemoteText(""); setOpen(s); }} className="min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[15px] font-medium">{s.name}</span>
+                {s.shared && <span className="shrink-0 rounded-full bg-[#5e5ce6]/12 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5e5ce6]">shared</span>}
+                {s.allow_control === false && <span className="shrink-0 rounded-full bg-black/10 px-1.5 py-0.5 text-[10.5px] font-semibold text-label2">view only</span>}
+              </div>
+              <div className="truncate text-[12px] text-label2">{s.code} · {s.platform || "device"} · {s.live ? "live" : "offline"}{s.shared && s.owner_email ? ` · ${s.owner_email}` : ""}</div>
+            </button>
+            {!s.shared && (
+              <button
+                onClick={() => void fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "control", code: s.code, allowControl: s.allow_control === false }) }).then(() => load())}
+                className={`press rounded-full px-2 py-1 text-[11.5px] font-semibold ${s.allow_control === false ? "bg-fill text-label2" : "bg-[#34c759]/15 text-[#248a3d]"}`}
+                title="Allow control"
+              >
+                {s.allow_control === false ? "Control off" : "Control on"}
+              </button>
+            )}
+            <button onClick={() => { void navigator.clipboard?.writeText(link(s.code)); setCopied(s.code); setTimeout(() => setCopied(""), 1500); }} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-label2" title="Copy link">
+              {copied === s.code ? <Check size={14} /> : <Copy size={14} />}
+            </button>
+            <button onClick={() => void fetch("/api/remote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "remove", code: s.code }) }).then(() => load())} className="press grid h-8 w-8 place-items-center rounded-full bg-fill text-[#ff3b30]" title="Remove">
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </Group>
+
+      <Group header="Cloud desktop · full control" className="mx-4 md:mx-7" footer="A real remote desktop: tap the screen to click there, type text or press keys. This is live, not a mock.">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <button onClick={async () => { setCtlBusy("start"); try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start" }) }).then((x) => x.json()); if (r.id) { setCtlId(r.id); setCtlLog((l) => ["Desktop started", ...l].slice(0, 6)); } else setCtlLog((l) => [String(r.error || "start failed"), ...l].slice(0, 6)); } finally { setCtlBusy(""); } }} disabled={ctlBusy === "start"} className="press rounded-full bg-[#ff375f] px-3.5 py-2 text-[13.5px] font-semibold text-white disabled:opacity-50">
+            {ctlBusy === "start" ? "Starting…" : ctlId ? "Restart desktop" : "Start desktop"}
+          </button>
+          {ctlId && <span className="text-[12px] text-label2">{ctlId}</span>}
+        </div>
+        {ctlId && (
+          <div className="px-3 pb-3">
+            <div className="overflow-hidden rounded-[14px] border border-sep bg-black">
+              <img src={ctlShot || undefined} alt="Cloud desktop" onClick={async (e) => {
+                const box = (e.target as HTMLImageElement).getBoundingClientRect();
+                const x = Math.round(((e.clientX - box.left) / box.width) * ((e.target as HTMLImageElement).naturalWidth || box.width));
+                const y = Math.round(((e.clientY - box.top) / box.height) * ((e.target as HTMLImageElement).naturalHeight || box.height));
+                setCtlBusy("click");
+                try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "click", id: ctlId, x, y }) }).then((x2) => x2.json()); if (r.image) setCtlShot(r.image); setCtlLog((l) => [`click ${x},${y}`, ...l].slice(0, 6)); } finally { setCtlBusy(""); }
+              }} className="w-full cursor-crosshair object-contain" />
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <input value={ctlText} onChange={(e) => setCtlText(e.target.value)} placeholder="Type into the remote desktop" className={inputCls} />
+              <button onClick={async () => { if (!ctlText.trim()) return; setCtlBusy("type"); try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "type", id: ctlId, text: ctlText }) }).then((x) => x.json()); if (r.image) setCtlShot(r.image); setCtlLog((l) => [`typed ${ctlText.slice(0, 18)}`, ...l].slice(0, 6)); setCtlText(""); } finally { setCtlBusy(""); } }} disabled={ctlBusy === "type"} className="press rounded-full bg-[#007aff] px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50">Type</button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {["Return", "Tab", "BackSpace", "Escape", "ctrl+a", "ctrl+c", "super"].map((k) => (
+                <button key={k} onClick={async () => { setCtlBusy("key"); try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "key", id: ctlId, keys: k }) }).then((x) => x.json()); if (r.image) setCtlShot(r.image); setCtlLog((l) => [k, ...l].slice(0, 6)); } finally { setCtlBusy(""); } }} className="press rounded-full bg-fill px-2.5 py-1 text-[12px] font-medium">{k}</button>
+              ))}
+              <button onClick={async () => { setCtlBusy("shot"); try { const r = await fetch("/api/cloud-browser", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shot", id: ctlId }) }).then((x) => x.json()); if (r.image) setCtlShot(r.image); } finally { setCtlBusy(""); } }} className="press rounded-full bg-fill px-2.5 py-1 text-[12px] font-medium">Refresh screen</button>
+            </div>
+            {ctlLog.length > 0 && <div className="mt-2 space-y-0.5 text-[11.5px] text-label2">{ctlLog.map((l, i) => <div key={i}>{l}</div>)}</div>}
+          </div>
+        )}
+      </Group>
+
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name || "Remote device"} size="full">
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="browser-frame m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-black">
+            {frame ? (
+              <img
+                src={frame.image}
+                alt="Remote screen"
+                className={`h-full w-full object-contain ${open && open.allow_control !== false ? "cursor-crosshair" : ""}`}
+                onClick={(e) => {
+                  if (!open || open.allow_control === false) return;
+                  const box = (e.target as HTMLImageElement).getBoundingClientRect();
+                  const nw = (e.target as HTMLImageElement).naturalWidth || box.width;
+                  const nh = (e.target as HTMLImageElement).naturalHeight || box.height;
+                  // letterbox aware: map the visible picture, not the element box
+                  const scale = Math.min(box.width / nw, box.height / nh);
+                  const drawW = nw * scale, drawH = nh * scale;
+                  const offX = box.left + (box.width - drawW) / 2, offY = box.top + (box.height - drawH) / 2;
+                  const dx = Math.round(((e.clientX - offX) / drawW) * nw);
+                  const dy = Math.round(((e.clientY - offY) / drawH) * nh);
+                  if (dx < 0 || dy < 0 || dx > nw || dy > nh) return;
+                  void sendInput(open.code, { t: "click", x: dx, y: dy });
+                }}
+                onWheel={(e) => {
+                  if (!open || open.allow_control === false) return;
+                  void sendInput(open.code, { t: "scroll", dy: e.deltaY > 0 ? 120 : -120 });
+                }}
+              />
+            ) : (
+              <div className="grid h-full place-items-center px-6 text-center text-[13px] text-white/70">
+                Waiting for the device. Open {open ? link(open.code) : ""} there and allow screen capture.
+              </div>
+            )}
+          </div>
+          {open && open.allow_control !== false && (
+            <div className="flex items-center gap-2 px-3 pb-2">
+              <input
+                value={remoteText}
+                onChange={(e) => setRemoteText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    for (const ch of remoteText) void sendInput(open.code, { t: "key", key: ch });
+                    void sendInput(open.code, { t: "key", key: "Enter" });
+                    setRemoteText("");
+                  } else if (e.key === "Backspace" && !remoteText) {
+                    void sendInput(open.code, { t: "key", key: "Backspace" });
+                  }
+                }}
+                placeholder="Type on the other device"
+                className={inputCls}
+              />
+              <button
+                onClick={() => { for (const ch of remoteText) void sendInput(open.code, { t: "key", key: ch }); setRemoteText(""); }}
+                className="press rounded-full bg-[#007aff] px-3 py-1.5 text-[13px] font-semibold text-white"
+              >
+                Send
+              </button>
+            </div>
+          )}
+          <div className="flex items-center gap-2 px-3 pb-3 text-[12.5px] text-label2">
+            <MonitorSmartphone size={14} />
+            <span className="min-w-0 flex-1 truncate">{open ? link(open.code) : ""}</span>
+            {sentCount > 0 && <span>{sentCount} sent</span>}
+            {frame && <span>{new Date(frame.at).toLocaleTimeString()}</span>}
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

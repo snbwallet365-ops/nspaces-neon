@@ -139,3 +139,45 @@ export async function downloadFromDrive(fileId: string, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+
+export async function createDoc(title: string, content: string): Promise<{ fileId: string; url: string }> {
+  const r = await fetch("/api/drive/doc-create", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${getDriveToken()}` },
+    body: JSON.stringify({ title, content }),
+  });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || `Create failed (${r.status})`);
+  return { fileId: j.fileId, url: j.url };
+}
+
+export async function readDoc(fileId: string): Promise<{ title: string; text: string }> {
+  const r = await fetch(`/api/drive/doc?fileId=${encodeURIComponent(fileId)}`, { headers: { authorization: `Bearer ${getDriveToken()}` } });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || `Read failed (${r.status})`);
+  return { title: j.title || "", text: j.text || "" };
+}
+
+export async function updateDoc(fileId: string, content: string): Promise<{ url: string }> {
+  const r = await fetch("/api/drive/doc-update", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${getDriveToken()}` },
+    body: JSON.stringify({ fileId, content }),
+  });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || `Update failed (${r.status})`);
+  return { url: j.url };
+}
+
+export const isGoogleDoc = (f: { mimeType?: string }) => (f.mimeType || "") === "application/vnd.google-apps.document";
+
+export async function cloneDriveFile(fileId: string, name?: string): Promise<{ fileId: string; name: string; url: string }> {
+  const r = await fetch("/api/drive/clone", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${getDriveToken()}` },
+    body: JSON.stringify({ fileId, name }),
+  });
+  const j = await r.json();
+  if (!r.ok || j.error) throw new Error(j.error || `Clone failed (${r.status})`);
+  return { fileId: j.fileId, name: j.name || "", url: j.url || "" };
+}

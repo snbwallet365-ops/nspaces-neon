@@ -72,6 +72,19 @@ export const Route = createFileRoute('/api/drive/$action')({
           return Response.json({ files: json.files ?? [], mode }, { headers: { 'cache-control': 'no-store' } })
         }
 
+        if (action === 'doc') {
+          if (!token) return Response.json({ error: 'Reading a Google Doc needs Drive sign-in' }, { status: 401 })
+          const fileId = url.searchParams.get('fileId') || ''
+          if (!fileId) return Response.json({ error: 'fileId is required' }, { status: 400 })
+          const res = await fetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}`, { headers: { authorization: `Bearer ${token}` } })
+          const j = await res.json().catch(() => ({}))
+          if (!res.ok) return Response.json({ error: j?.error?.message || `Docs read failed (${res.status})` }, { status: res.status })
+          const text = String(j?.body?.content ?? '')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim()
+          return Response.json({ ok: true, fileId, title: j?.title || '', text }, { headers: { 'cache-control': 'no-store' } })
+        }
+
         if (action === 'download') {
           if (mode === 'none') return Response.json({ error: 'No Drive credentials available' }, { status: 400 })
           const fileId = url.searchParams.get('fileId') || ''
@@ -98,6 +111,67 @@ export const Route = createFileRoute('/api/drive/$action')({
         const action = String(params?.action ?? '')
         const token = tokenFrom(request)
         const key = keyFromEnv()
+
+        if (action === 'clone') {
+          if (!token) return Response.json({ error: 'Cloning a Drive file needs Drive sign-in' }, { status: 401 })
+          const payload = await request.json().catch(() => ({} as any))
+          const fileId = String(payload?.fileId || '')
+          if (!fileId) return Response.json({ error: 'fileId is required' }, { status: 400 })
+          const name = String(payload?.name || '').trim()
+          const res = await fetch(`${API}/files/${encodeURIComponent(fileId)}/copy?fields=id,name,mimeType,webViewLink`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+            body: JSON.stringify(name ? { name } : {}),
+          })
+          const j = await res.json().catch(() => ({}))
+          if (!res.ok) return Response.json({ error: j?.error?.message || `Clone failed (${res.status})` }, { status: res.status })
+          return Response.json({ ok: true, fileId: j.id, name: j.name, mimeType: j.mimeType, url: j.webViewLink || '' })
+        }
+
+        if (action === 'doc-create') {
+          if (!token) return Response.json({ error: 'Creating a Google Doc needs Drive sign-in' }, { status: 401 })
+          const payload = await request.json().catch(() => ({} as any))
+          const title = String(payload?.title || 'Untitled document')
+          const content = String(payload?.content || '')
+          const created = await fetch(`${API}/files?fields=id,name,webViewLink`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ name: title, mimeType: 'application/vnd.google-apps.document' }),
+          })
+          const doc = await created.json().catch(() => ({}))
+          if (!created.ok) return Response.json({ error: doc?.error?.message || `Create failed (${created.status})` }, { status: created.status })
+          if (content) {
+            await fetch(`https://docs.googleapis.com/v1/documents/${doc.id}:batchUpdate`, {
+              method: 'POST',
+              headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+              body: JSON.stringify({ requests: [{ insertText: { location: { index: 1 }, text: content } }] }),
+            })
+          }
+          return Response.json({ ok: true, fileId: doc.id, title, url: doc.webViewLink || `https://docs.google.com/document/d/${doc.id}/edit` })
+        }
+
+        if (action === 'doc-update') {
+          if (!token) return Response.json({ error: 'Editing a Google Doc needs Drive sign-in' }, { status: 401 })
+          const payload = await request.json().catch(() => ({} as any))
+          const fileId = String(payload?.fileId || '')
+          const content = String(payload?.content ?? '')
+          if (!fileId) return Response.json({ error: 'fileId is required' }, { status: 400 })
+          const cur = await fetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}`, { headers: { authorization: `Bearer ${token}` } })
+          const cj = await cur.json().catch(() => ({}))
+          if (!cur.ok) return Response.json({ error: cj?.error?.message || `Docs read failed (${cur.status})` }, { status: cur.status })
+          const endIndex = Math.max(1, Number(cj?.body?.content?.at?.(-1)?.endIndex ?? 2) - 1)
+          const requests: any[] = []
+          if (endIndex > 1) requests.push({ deleteContentRange: { range: { startIndex: 1, endIndex } } })
+          if (content) requests.push({ insertText: { location: { index: 1 }, text: content } })
+          const upd = await fetch(`https://docs.googleapis.com/v1/documents/${encodeURIComponent(fileId)}:batchUpdate`, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ requests }),
+          })
+          const uj = await upd.json().catch(() => ({}))
+          if (!upd.ok) return Response.json({ error: uj?.error?.message || `Docs update failed (${upd.status})` }, { status: upd.status })
+          return Response.json({ ok: true, fileId, url: `https://docs.google.com/document/d/${fileId}/edit` })
+        }
 
         if (action === 'upload') {
           if (!token) {

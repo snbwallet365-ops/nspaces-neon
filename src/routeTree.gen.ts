@@ -15,12 +15,16 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as ApiAuthRouteImport } from './routes/api.auth'
 import { Route as ApiBaseRouteImport } from './routes/api.base'
 import { Route as ApiBase44AgentRouteImport } from './routes/api.base44-agent'
+import { Route as ApiBuildRouteImport } from './routes/api.build'
 import { Route as ApiCloudBrowserRouteImport } from './routes/api.cloud-browser'
 import { Route as ApiGitRouteImport } from './routes/api.git'
 import { Route as ApiGithubRouteImport } from './routes/api.github'
+import { Route as ApiMembersRouteImport } from './routes/api.members'
 import { Route as ApiPdfRouteImport } from './routes/api.pdf'
+import { Route as ApiRemoteRouteImport } from './routes/api.remote'
 import { Route as ApiSearchRouteImport } from './routes/api.search'
 import { Route as ApiVisaAutomateRouteImport } from './routes/api.visa-automate'
+import { Route as RemoteCodeRouteImport } from './routes/remote.$code'
 import { Route as ApiCoarenaChatRouteImport } from './routes/api.coarena.chat'
 import { Route as ApiCoarenaHealthRouteImport } from './routes/api.coarena.health'
 import { Route as ApiComputerActionRouteImport } from './routes/api.computer.$action'
@@ -57,6 +61,11 @@ const ApiBase44AgentRoute = ApiBase44AgentRouteImport.update({
   path: '/api/base44-agent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBuildRoute = ApiBuildRouteImport.update({
+  id: '/api/build',
+  path: '/api/build',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCloudBrowserRoute = ApiCloudBrowserRouteImport.update({
   id: '/api/cloud-browser',
   path: '/api/cloud-browser',
@@ -72,9 +81,19 @@ const ApiGithubRoute = ApiGithubRouteImport.update({
   path: '/api/github',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMembersRoute = ApiMembersRouteImport.update({
+  id: '/api/members',
+  path: '/api/members',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPdfRoute = ApiPdfRouteImport.update({
   id: '/api/pdf',
   path: '/api/pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRemoteRoute = ApiRemoteRouteImport.update({
+  id: '/api/remote',
+  path: '/api/remote',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSearchRoute = ApiSearchRouteImport.update({
@@ -85,6 +104,11 @@ const ApiSearchRoute = ApiSearchRouteImport.update({
 const ApiVisaAutomateRoute = ApiVisaAutomateRouteImport.update({
   id: '/api/visa-automate',
   path: '/api/visa-automate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RemoteCodeRoute = RemoteCodeRouteImport.update({
+  id: '/remote/$code',
+  path: '/remote/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCoarenaChatRoute = ApiCoarenaChatRouteImport.update({
@@ -125,12 +149,16 @@ export interface FileRoutesByFullPath {
   '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
+  '/remote/$code': typeof RemoteCodeRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
   '/api/computer/$action': typeof ApiComputerActionRoute
@@ -143,12 +171,16 @@ export interface FileRoutesByTo {
   '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
+  '/remote/$code': typeof RemoteCodeRoute
   '/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
@@ -164,12 +196,16 @@ export interface FileRoutesById {
   '/api/auth': typeof ApiAuthRoute
   '/api/base': typeof ApiBaseRoute
   '/api/base44-agent': typeof ApiBase44AgentRoute
+  '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
+  '/api/remote': typeof ApiRemoteRoute
   '/api/search': typeof ApiSearchRoute
   '/api/visa-automate': typeof ApiVisaAutomateRoute
+  '/remote/$code': typeof RemoteCodeRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/api/coarena/chat': typeof ApiCoarenaChatRoute
   '/api/coarena/health': typeof ApiCoarenaHealthRoute
@@ -186,12 +222,16 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/api/base'
     | '/api/base44-agent'
+    | '/api/build'
     | '/api/cloud-browser'
     | '/api/git'
     | '/api/github'
+    | '/api/members'
     | '/api/pdf'
+    | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
+    | '/remote/$code'
     | '/api/coarena/chat'
     | '/api/coarena/health'
     | '/api/computer/$action'
@@ -204,12 +244,16 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/api/base'
     | '/api/base44-agent'
+    | '/api/build'
     | '/api/cloud-browser'
     | '/api/git'
     | '/api/github'
+    | '/api/members'
     | '/api/pdf'
+    | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
+    | '/remote/$code'
     | '/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
@@ -224,12 +268,16 @@ export interface FileRouteTypes {
     | '/api/auth'
     | '/api/base'
     | '/api/base44-agent'
+    | '/api/build'
     | '/api/cloud-browser'
     | '/api/git'
     | '/api/github'
+    | '/api/members'
     | '/api/pdf'
+    | '/api/remote'
     | '/api/search'
     | '/api/visa-automate'
+    | '/remote/$code'
     | '/_authenticated/'
     | '/api/coarena/chat'
     | '/api/coarena/health'
@@ -245,12 +293,16 @@ export interface RootRouteChildren {
   ApiAuthRoute: typeof ApiAuthRoute
   ApiBaseRoute: typeof ApiBaseRoute
   ApiBase44AgentRoute: typeof ApiBase44AgentRoute
+  ApiBuildRoute: typeof ApiBuildRoute
   ApiCloudBrowserRoute: typeof ApiCloudBrowserRoute
   ApiGitRoute: typeof ApiGitRoute
   ApiGithubRoute: typeof ApiGithubRoute
+  ApiMembersRoute: typeof ApiMembersRoute
   ApiPdfRoute: typeof ApiPdfRoute
+  ApiRemoteRoute: typeof ApiRemoteRoute
   ApiSearchRoute: typeof ApiSearchRoute
   ApiVisaAutomateRoute: typeof ApiVisaAutomateRoute
+  RemoteCodeRoute: typeof RemoteCodeRoute
   ApiCoarenaChatRoute: typeof ApiCoarenaChatRoute
   ApiCoarenaHealthRoute: typeof ApiCoarenaHealthRoute
   ApiComputerActionRoute: typeof ApiComputerActionRoute
@@ -303,6 +355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBase44AgentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/build': {
+      id: '/api/build'
+      path: '/api/build'
+      fullPath: '/api/build'
+      preLoaderRoute: typeof ApiBuildRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cloud-browser': {
       id: '/api/cloud-browser'
       path: '/api/cloud-browser'
@@ -324,11 +383,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGithubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/members': {
+      id: '/api/members'
+      path: '/api/members'
+      fullPath: '/api/members'
+      preLoaderRoute: typeof ApiMembersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pdf': {
       id: '/api/pdf'
       path: '/api/pdf'
       fullPath: '/api/pdf'
       preLoaderRoute: typeof ApiPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/remote': {
+      id: '/api/remote'
+      path: '/api/remote'
+      fullPath: '/api/remote'
+      preLoaderRoute: typeof ApiRemoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/search': {
@@ -343,6 +416,13 @@ declare module '@tanstack/react-router' {
       path: '/api/visa-automate'
       fullPath: '/api/visa-automate'
       preLoaderRoute: typeof ApiVisaAutomateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/remote/$code': {
+      id: '/remote/$code'
+      path: '/remote/$code'
+      fullPath: '/remote/$code'
+      preLoaderRoute: typeof RemoteCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/coarena/chat': {
@@ -407,12 +487,16 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthRoute: ApiAuthRoute,
   ApiBaseRoute: ApiBaseRoute,
   ApiBase44AgentRoute: ApiBase44AgentRoute,
+  ApiBuildRoute: ApiBuildRoute,
   ApiCloudBrowserRoute: ApiCloudBrowserRoute,
   ApiGitRoute: ApiGitRoute,
   ApiGithubRoute: ApiGithubRoute,
+  ApiMembersRoute: ApiMembersRoute,
   ApiPdfRoute: ApiPdfRoute,
+  ApiRemoteRoute: ApiRemoteRoute,
   ApiSearchRoute: ApiSearchRoute,
   ApiVisaAutomateRoute: ApiVisaAutomateRoute,
+  RemoteCodeRoute: RemoteCodeRoute,
   ApiCoarenaChatRoute: ApiCoarenaChatRoute,
   ApiCoarenaHealthRoute: ApiCoarenaHealthRoute,
   ApiComputerActionRoute: ApiComputerActionRoute,

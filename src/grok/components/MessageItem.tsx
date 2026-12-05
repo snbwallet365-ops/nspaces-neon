@@ -57,9 +57,9 @@ function StepRow({ s, bot }: { s: Step; bot: Bot }) {
   );
 }
 
-function Markdown({ text, onPreview }: { text: string; onPreview: (html: string) => void }) {
+function Markdown({ text, onPreview, typing }: { text: string; onPreview: (html: string) => void; typing?: boolean }) {
   return (
-    <div className="md">
+    <div className={cn("md", typing && "typing-caret")}>
       <ReactMarkdown remarkPlugins={[remarkGfm]}
         components={{
           a: ({ node, ...p }) => <a {...p} target="_blank" rel="noreferrer" />,
@@ -109,7 +109,7 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
         {m.attachments?.map((a) => (
           <div key={a.name} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 text-[13px] shadow-sm"><Paperclip size={13} className="text-[#007aff]" /> {a.name} <span className="text-label2">{Math.ceil(a.size / 1024)} KB</span></div>
         ))}
-        <div className="max-w-[82%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] bg-[#007aff] px-4 py-2.5 text-[16px] leading-[1.4] text-white">{m.content}</div>
+        <div className="max-w-[82%] whitespace-pre-wrap break-words bubble-in rounded-[22px] rounded-br-[7px] bg-[#007aff] px-4.5 py-3 text-[16.5px] leading-[1.42] text-white shadow-[0_8px_22px_rgba(0,122,255,.28)]">{m.content}</div>
       </div>
     );
 
@@ -130,7 +130,7 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
     useStore.getState().rateMessage(bot.id, m.id, rating);
     if (useStore.getState().settings.feedback) {
       const ok = await sendCoarenaFeedback({ rating, message_id: m.id, model: m.model, content: text.slice(0, 1200), agent: bot.name }, useStore.getState().settings.keys.coarena);
-      onToast(ok ? "Thanks — rating sent to Coarena" : "Rating saved locally");
+      onToast(ok ? "Thanks — rating sent to Nspaces" : "Rating saved locally");
     } else onToast("Rating saved locally");
   };
 
@@ -164,7 +164,7 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
           </div>
         )}
 
-        {text ? <Markdown text={text} onPreview={onPreview} /> : live && !running ? (
+        {text ? <Markdown text={text} onPreview={onPreview} typing={!!live} /> : live && !running ? (
           <div className="flex gap-1 py-2.5">{[0, 1, 2].map((i) => <span key={i} className="typing-dot h-2 w-2 rounded-full bg-[#c4c4c7]" />)}</div>
         ) : null}
 

@@ -1,5 +1,5 @@
 // Coarena service worker — offline app shell. API traffic is never cached.
-const CACHE = "coarena-v1";
+const CACHE = "coarena-v2";
 const SHELL = [
   "/",
   "/index.html",
@@ -39,7 +39,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // model APIs, screenshots, fonts
-  if (["/health", "/proxy"].includes(url.pathname) || url.pathname.startsWith("/browser/")) return;
+  // Never touch live data: every API call must reach the server, always.
+  if (url.pathname.startsWith("/api/") || ["/health", "/proxy"].includes(url.pathname) || url.pathname.startsWith("/browser/")) return;
 
   if (req.mode === "navigate") {
     // Network-first so a new deploy is picked up immediately; offline → cached shell.

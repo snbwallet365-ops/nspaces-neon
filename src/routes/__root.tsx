@@ -20,17 +20,44 @@ import { AuthProvider } from "@/lib/auth";
 function AppSplash() {
   return (
     <div className="app-splash" aria-hidden="true">
-      <div className="app-splash-mark flex flex-col items-center gap-4">
-        <div className="app-splash-glass">
-          <span className="app-splash-ring" />
-          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3v10" /><path d="M8 9l4 4 4-4" /><rect x="3" y="15" width="18" height="6" rx="2.4" />
-          </svg>
+      <div className="splash-flow">
+        <div className="splash-node splash-node-a">
+          <span className="splash-ico">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v9" /><path d="M8 8l4 4 4-4" /><rect x="3" y="14" width="18" height="7" rx="2.4" />
+            </svg>
+          </span>
+          <span className="splash-label">Nspaces</span>
         </div>
-        <div className="app-splash-word text-center">
-          <div className="text-[17px] font-semibold tracking-tight text-foreground">Nspaces</div>
-          <div className="mt-0.5 text-[11.5px] tracking-[0.18em] uppercase text-muted-foreground">AI agent workspace</div>
+
+        <svg className="splash-link" viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M2 20 H58" className="splash-wire" />
+          <circle cx="6" cy="20" r="2.4" className="splash-spark" />
+        </svg>
+
+        <div className="splash-node splash-node-b">
+          <span className="splash-ico splash-ico-ghost">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="8" r="3.4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          </span>
+          <span className="splash-label splash-label-dim">AI agent</span>
         </div>
+
+        <svg className="splash-link" viewBox="0 0 60 40" aria-hidden="true">
+          <path d="M2 20 H58" className="splash-wire splash-wire-2" />
+          <circle cx="6" cy="20" r="2.4" className="splash-spark splash-spark-2" />
+        </svg>
+
+        <div className="splash-node splash-node-c">
+          <span className="splash-ico splash-ico-accent">V</span>
+          <span className="splash-label">VisaHOBe</span>
+        </div>
+      </div>
+
+      <div className="app-splash-word mt-5 text-center">
+        <div className="text-[19px] font-semibold tracking-tight text-foreground">AI agent for VisaHOBe</div>
+        <div className="mt-1 text-[12px] tracking-[0.22em] uppercase text-muted-foreground">Powered by Nspaces</div>
       </div>
     </div>
   );

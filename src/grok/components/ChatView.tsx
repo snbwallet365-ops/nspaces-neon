@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, History, FileText } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
-import { runBot, stopBot } from "../lib/agent";
+import { runBot, stopBot, quickBrowse } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey } from "../lib/providers";
 import { isFreeModel, prettyModel } from "../lib/coarena";
 import HistorySheet from "./HistorySheet";
@@ -12,7 +12,14 @@ import MessageItem from "./MessageItem";
 import { Sheet, MenuButton } from "./ui";
 import { cn } from "../utils/cn";
 
+const SUGGESTIONS = [
+  "Open immigration.gov.fj and tell me the work permit steps",
+  "Draft a visa cover letter for a client going to Serbia",
+  "Build a one-page app to track visa cases and push it to my repo",
+];
+
 export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string; onEdit: () => void; onOpenKeys: () => void }) {
+  const bots = useStore((s) => s.bots);
   const bot = useStore((s) => s.bots.find((b) => b.id === botId));
   const thread = useStore((s) => s.threads[botId]) ?? [];
   const keys = useStore((s) => s.settings.keys);
@@ -59,12 +66,29 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   const liveStep = liveMsg?.steps?.slice().reverse().find((s) => s.status === "running" || s.status === "approval");
   const liveLabel = liveStep ? liveStep.label : liveMsg?.content ? (lang === "bn" ? "উত্তর লিখছে…" : "Writing response…") : (lang === "bn" ? "ভাবছে…" : "Thinking…");
 
+  // A task that needs the web opens the real browser by itself, then reports back.
+  const autoBrowse = async (text: string) => {
+    const t = (text || "").trim();
+    if (!t) return;
+    const url = (t.match(/https?:\/\/[^\s)]+/) || [])[0] || "";
+    const wantsWeb = /browse|website|web ?site|open (the )?(site|page|link)|check (the )?(site|portal|page)|search (the )?web|scrape|screenshot|login page|apply online|visa portal/i.test(t);
+    if (!url && !wantsWeb) return;
+    const browserBot = bots.find((b) => b.tools.includes("browse")) || bots.find((b) => b.id === "browser");
+    setRT({ rightOpen: true, rightTab: "browser" });
+    showToast(url ? "Opening the page in the live browser" : "Browser agent is on it");
+    try {
+      if (url) await quickBrowse(url, browserBot?.id);
+      else if (browserBot) runBot(browserBot.id, t);
+    } catch { /* the chat reply still continues */ }
+  };
+
   const send = (text = input) => {
     const t = text.trim(); if ((!t && !files.length) || busy) return;
     setInput(""); const f = files; setFiles([]); stick.current = true;
     navigator.vibrate?.(10);
     // one visible bloom on the gradient, then it settles into the working state
     setSending(true); window.setTimeout(() => setSending(false), 950);
+    void autoBrowse(t);
     runBot(botId, t || `Please review the attached file${f.length > 1 ? "s" : ""}.`, { attachments: f });
   };
   const retry = () => { const u = [...thread].reverse().find((m) => m.role === "user"); if (u) runBot(botId, u.content); };
@@ -130,6 +154,13 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
               <div className="relative"><div className="absolute inset-0 scale-150 rounded-full blur-2xl" style={{ background: bot.color, opacity: 0.25 }} /><BotAvatar shape={bot.shape} color={bot.color} status={bot.status} size={92} /></div>
               <div className="mt-5 text-[28px] font-bold tracking-tight">{bot.name}</div>
               <div className="mt-1 max-w-sm text-[15px] text-label2">{bot.title} · {PROVIDERS[bot.provider].label}{bot.agentId ? " Agent" : ""}</div>
+              <div className="mt-5 flex w-full max-w-sm flex-col gap-2">
+                {SUGGESTIONS.map((sug) => (
+                  <button key={sug} onClick={() => send(sug)} className="press rounded-[14px] bg-surface px-3.5 py-2.5 text-left text-[15px] leading-snug text-label shadow-[0_1px_2px_rgba(0,0,0,.04)]">
+                    {sug}
+                  </button>
+                ))}
+              </div>
 
             </div>
           ) : (
@@ -144,6 +175,15 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       {/* Fixed composer */}
       <div className="pb-safe relative z-10 shrink-0 px-3 pt-1 md:px-8">
         <div className="mx-auto w-full max-w-[900px]">
+          {!thread.some((m) => m.role === "user") && (
+            <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto">
+              {SUGGESTIONS.map((sug) => (
+                <button key={sug} onClick={() => send(sug)} className="press shrink-0 rounded-full bg-[var(--surface)]/85 px-3.5 py-2 text-[13px] font-medium text-label shadow-[0_1px_6px_rgba(0,0,0,.06)] backdrop-blur-xl">
+                  {sug.length > 34 ? sug.slice(0, 33) + "…" : sug}
+                </button>
+              ))}
+            </div>
+          )}
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {files.map((f, i) => (
@@ -253,13 +293,13 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
         right={<button onClick={() => { const b = new Blob([preview ?? ""], { type: "text/html" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "app.html"; a.click(); }} className="press flex h-8 w-8 items-center justify-center rounded-full text-[#007aff]"><Download size={18} /></button>}>
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-center gap-2 px-4 pb-3">
-            {([["phone", Smartphone], ["tablet", Tablet], ["desktop", Monitor]] as const).map(([d, I]) => (
-              <button key={d} onClick={() => setDevice(d)} className={cn("press flex h-8 w-10 items-center justify-center rounded-lg", device === d ? "bg-surface text-[#007aff] shadow-sm" : "text-label2")}><I size={16} /></button>
-            ))}
             <button onClick={() => setPKey((k) => k + 1)} className="press flex h-8 w-10 items-center justify-center rounded-lg text-label2"><RefreshCw size={15} /></button>
           </div>
-          <div className="flex min-h-[60vh] flex-1 justify-center overflow-auto bg-fill p-3">
-            <iframe key={pKey} title="preview" srcDoc={preview ?? ""} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin" className="h-full min-h-[60vh] rounded-xl bg-white shadow-xl transition-all duration-300" style={{ width: deviceW, maxWidth: "100%" }} />
+          <div className="flex min-h-0 flex-1 justify-center overflow-hidden bg-fill p-2 md:p-3">
+            <div className="preview-frame flex h-full w-full justify-center">
+              <iframe key={pKey} title="preview" srcDoc={preview ?? ""} sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"
+                className="h-full w-full rounded-xl bg-white shadow-xl transition-all duration-300 md:max-w-[1180px]" />
+            </div>
           </div>
         </div>
       </Sheet>

@@ -4,6 +4,7 @@ import { ExternalLink, Copy, Check, Terminal, Boxes } from "lucide-react";
 import { CATEGORY_LABEL, MCP_STARTERS, SKILLS } from "../lib/skills";
 import { useRuntime } from "../lib/store";
 import { cn } from "../utils/cn";
+import { LargeTitle } from "./ui";
 
 const ORDER: Skill["category"][] = ["framework", "mcp", "skills", "examples", "production"];
 
@@ -23,11 +24,9 @@ export default function SkillsView() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 pb-24 pt-4">
-      <h1 className="text-[26px] font-bold tracking-[-0.03em]">Skills</h1>
-      <p className="mt-1 text-[13px] text-label2">
-        Real starter projects and MCP servers you can wire into this workspace. Nothing is marked installed until it is.
-      </p>
+    <div className="min-h-0 flex-1 overflow-y-auto pb-24">
+      <LargeTitle title="Skills" sub="Real starter projects and MCP servers you can wire into this workspace. Nothing is marked installed until it is." />
+      <div className="mx-auto w-full max-w-[900px] px-4">
 
       {ORDER.map((cat) => {
         const items = SKILLS.filter((s) => s.category === cat);
@@ -76,6 +75,7 @@ export default function SkillsView() {
               {copied === m.name ? <Check size={12} className="text-[#34c759]" /> : <Copy size={12} className="text-label3" />}
             </button>
           ))}
+        </div>
         </div>
       </div>
     </div>
