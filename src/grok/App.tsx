@@ -13,6 +13,7 @@ import BuildView from "./components/BuildView";
 import BackBar from "./components/BackBar";
 import SkillsView from "./components/SkillsView";
 import DriveView from "./components/DriveView";
+import ExecutionCenter from "./components/ExecutionCenter";
 import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
@@ -220,6 +221,7 @@ export default function App() {
       case "repos": return <ReposView />;
       case "skills": return <SkillsView />;
       case "drive": return <DriveView />;
+      case "execution": return <ExecutionCenter />;
       case "remote": return <RemoteView />;
       case "browser": return <BrowserView onOpenBot={selectBot} onNewBot={(preset) => setEditor({ open: true, id: null, preset })} />;
       case "brain": return <BrainView />;

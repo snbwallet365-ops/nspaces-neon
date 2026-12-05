@@ -38,3 +38,7 @@ dist-ssr
 
 !.env.production
 .vercel
+node_modules
+.output
+.vercel
+.wrangler

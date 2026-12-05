@@ -17,8 +17,10 @@ import { Route as ApiBaseRouteImport } from './routes/api.base'
 import { Route as ApiBase44AgentRouteImport } from './routes/api.base44-agent'
 import { Route as ApiBuildRouteImport } from './routes/api.build'
 import { Route as ApiCloudBrowserRouteImport } from './routes/api.cloud-browser'
+import { Route as ApiDevicesRouteImport } from './routes/api.devices'
 import { Route as ApiGitRouteImport } from './routes/api.git'
 import { Route as ApiGithubRouteImport } from './routes/api.github'
+import { Route as ApiHitlRouteImport } from './routes/api.hitl'
 import { Route as ApiMembersRouteImport } from './routes/api.members'
 import { Route as ApiPdfRouteImport } from './routes/api.pdf'
 import { Route as ApiPreviewRouteImport } from './routes/api.preview'
@@ -72,6 +74,11 @@ const ApiCloudBrowserRoute = ApiCloudBrowserRouteImport.update({
   path: '/api/cloud-browser',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDevicesRoute = ApiDevicesRouteImport.update({
+  id: '/api/devices',
+  path: '/api/devices',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGitRoute = ApiGitRouteImport.update({
   id: '/api/git',
   path: '/api/git',
@@ -80,6 +87,11 @@ const ApiGitRoute = ApiGitRouteImport.update({
 const ApiGithubRoute = ApiGithubRouteImport.update({
   id: '/api/github',
   path: '/api/github',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHitlRoute = ApiHitlRouteImport.update({
+  id: '/api/hitl',
+  path: '/api/hitl',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMembersRoute = ApiMembersRouteImport.update({
@@ -157,8 +169,10 @@ export interface FileRoutesByFullPath {
   '/api/base44-agent': typeof ApiBase44AgentRoute
   '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/devices': typeof ApiDevicesRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/hitl': typeof ApiHitlRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
   '/api/preview': typeof ApiPreviewRoute
@@ -180,8 +194,10 @@ export interface FileRoutesByTo {
   '/api/base44-agent': typeof ApiBase44AgentRoute
   '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/devices': typeof ApiDevicesRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/hitl': typeof ApiHitlRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
   '/api/preview': typeof ApiPreviewRoute
@@ -206,8 +222,10 @@ export interface FileRoutesById {
   '/api/base44-agent': typeof ApiBase44AgentRoute
   '/api/build': typeof ApiBuildRoute
   '/api/cloud-browser': typeof ApiCloudBrowserRoute
+  '/api/devices': typeof ApiDevicesRoute
   '/api/git': typeof ApiGitRoute
   '/api/github': typeof ApiGithubRoute
+  '/api/hitl': typeof ApiHitlRoute
   '/api/members': typeof ApiMembersRoute
   '/api/pdf': typeof ApiPdfRoute
   '/api/preview': typeof ApiPreviewRoute
@@ -233,8 +251,10 @@ export interface FileRouteTypes {
     | '/api/base44-agent'
     | '/api/build'
     | '/api/cloud-browser'
+    | '/api/devices'
     | '/api/git'
     | '/api/github'
+    | '/api/hitl'
     | '/api/members'
     | '/api/pdf'
     | '/api/preview'
@@ -256,8 +276,10 @@ export interface FileRouteTypes {
     | '/api/base44-agent'
     | '/api/build'
     | '/api/cloud-browser'
+    | '/api/devices'
     | '/api/git'
     | '/api/github'
+    | '/api/hitl'
     | '/api/members'
     | '/api/pdf'
     | '/api/preview'
@@ -281,8 +303,10 @@ export interface FileRouteTypes {
     | '/api/base44-agent'
     | '/api/build'
     | '/api/cloud-browser'
+    | '/api/devices'
     | '/api/git'
     | '/api/github'
+    | '/api/hitl'
     | '/api/members'
     | '/api/pdf'
     | '/api/preview'
@@ -307,8 +331,10 @@ export interface RootRouteChildren {
   ApiBase44AgentRoute: typeof ApiBase44AgentRoute
   ApiBuildRoute: typeof ApiBuildRoute
   ApiCloudBrowserRoute: typeof ApiCloudBrowserRoute
+  ApiDevicesRoute: typeof ApiDevicesRoute
   ApiGitRoute: typeof ApiGitRoute
   ApiGithubRoute: typeof ApiGithubRoute
+  ApiHitlRoute: typeof ApiHitlRoute
   ApiMembersRoute: typeof ApiMembersRoute
   ApiPdfRoute: typeof ApiPdfRoute
   ApiPreviewRoute: typeof ApiPreviewRoute
@@ -382,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCloudBrowserRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/devices': {
+      id: '/api/devices'
+      path: '/api/devices'
+      fullPath: '/api/devices'
+      preLoaderRoute: typeof ApiDevicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/git': {
       id: '/api/git'
       path: '/api/git'
@@ -394,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/api/github'
       fullPath: '/api/github'
       preLoaderRoute: typeof ApiGithubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hitl': {
+      id: '/api/hitl'
+      path: '/api/hitl'
+      fullPath: '/api/hitl'
+      preLoaderRoute: typeof ApiHitlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/members': {
@@ -509,8 +549,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBase44AgentRoute: ApiBase44AgentRoute,
   ApiBuildRoute: ApiBuildRoute,
   ApiCloudBrowserRoute: ApiCloudBrowserRoute,
+  ApiDevicesRoute: ApiDevicesRoute,
   ApiGitRoute: ApiGitRoute,
   ApiGithubRoute: ApiGithubRoute,
+  ApiHitlRoute: ApiHitlRoute,
   ApiMembersRoute: ApiMembersRoute,
   ApiPdfRoute: ApiPdfRoute,
   ApiPreviewRoute: ApiPreviewRoute,

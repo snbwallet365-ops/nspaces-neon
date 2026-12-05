@@ -1,13 +1,13 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2, Wand2, MonitorSmartphone } from "lucide-react";
+import { Activity, Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2, Wand2, MonitorSmartphone } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
-export type Section = "agents" | "repos" | "skills" | "drive" | "browser" | "remote" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "agents" | "repos" | "skills" | "drive" | "browser" | "execution" | "remote" | "brain" | "automations" | "routines" | "connections" | "settings";
 import { canSee, currentSeat } from "../lib/rbac";
 import { allowedAreas, useTeam } from "../lib/team";
 
@@ -17,6 +17,7 @@ export const NAV: { id: Section; label: string; icon: typeof Globe; color: strin
   { id: "skills", label: "Skills", icon: Boxes, color: "#af52de" },
   { id: "drive", label: "Google Drive", icon: HardDrive, color: "#34c759" },
   { id: "browser", label: "Browser", icon: Globe, color: "#007aff" },
+  { id: "execution", label: "Execution", icon: Activity, color: "#007aff" },
   { id: "remote", label: "Remote devices", icon: MonitorSmartphone, color: "#ff375f" },
   { id: "brain", label: "Brain", icon: Brain, color: "#ff2d55" },
   { id: "automations", label: "Automations", icon: Workflow, color: "#af52de" },
