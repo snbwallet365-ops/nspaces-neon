@@ -31,6 +31,9 @@ interface Provider {
   reachable: boolean;
   detail: string;
   freeMinutes?: number;
+  balanceUsd?: number | null;
+  ceilingUsd?: number | null;
+  blocked?: boolean;
   mcp?: string;
   reason?: string;
 }
@@ -475,11 +478,22 @@ export default function ExecutionCenter() {
             <Bar used={q?.revyl?.used ?? 0} limit={q?.revyl?.limit ?? 1200} color="#ff375f" />
             <div className="flex items-center justify-between pt-1">
               <span>Run Cloud</span>
-              <span className={runcloud?.reachable ? "text-[#1f9d47]" : "text-label3"}>
-                {runcloud?.configured ? (runcloud?.reachable ? "fallback ready" : "error") : "key needed"}
+              <span className={runcloud?.blocked ? "text-[#b96b00]" : runcloud?.reachable ? "text-[#1f9d47]" : "text-label3"}>
+                {runcloud?.configured
+                  ? runcloud?.blocked
+                    ? "balance empty, switched"
+                    : typeof runcloud?.balanceUsd === "number"
+                      ? `$${runcloud.balanceUsd.toFixed(2)} left`
+                      : "fallback ready"
+                  : "key needed"}
               </span>
             </div>
-            <Bar used={q?.runcloud?.used ?? 0} limit={q?.runcloud?.limit ?? 600} color="#8e8e93" />
+            <Bar
+              used={typeof runcloud?.ceilingUsd === "number" && typeof runcloud?.balanceUsd === "number" ? Math.max(0, runcloud.ceilingUsd - runcloud.balanceUsd) : q?.runcloud?.used ?? 0}
+              limit={runcloud?.ceilingUsd ?? q?.runcloud?.limit ?? 600}
+              color="#8e8e93"
+            />
+            {runcloud?.detail && <div className="text-[11.5px] text-label3">{runcloud.detail}</div>}
             {appetize?.configured && (
               <div className="pt-1 text-[11.5px] text-label3">Appetize: {appetize.reachable ? "ready" : "unreachable"}</div>
             )}

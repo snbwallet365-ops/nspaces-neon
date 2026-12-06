@@ -91,6 +91,53 @@ function runCloudKey(): string {
   return String(process.env['RUN_CLOUD_API_KEY'] || process.env['RUN_CLOUD_API_TOKEN'] || '').trim()
 }
 
+/**
+ * Real Run Cloud balance. Reads the same credit report the CLI shows, so the
+ * router can switch away before a paid minute is ever refused.
+ */
+async function runCloudCredits(): Promise<{
+  ok: boolean
+  availableUsd: number | null
+  ceilingUsd: number | null
+  spentUsd: number | null
+  blocked: boolean
+  reason: string | null
+  detail: string
+}> {
+  if (!runCloudKey()) {
+    return { ok: false, availableUsd: null, ceilingUsd: null, spentUsd: null, blocked: true, reason: 'unconfigured', detail: 'No Run Cloud key.' }
+  }
+  const base = (process.env['RUN_CLOUD_API_URL'] || 'https://api.run.cloud').replace(/\/$/, '')
+  try {
+    const res = await fetch(`${base}/run-cloud/credits`, {
+      headers: { Authorization: `Bearer ${runCloudKey()}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(15000),
+    })
+    const json: any = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      return { ok: false, availableUsd: null, ceilingUsd: null, spentUsd: null, blocked: true, reason: classify(res.status, JSON.stringify(json)), detail: `Credit report HTTP ${res.status}.` }
+    }
+    const b = json?.balance || {}
+    const admission = json?.admission || {}
+    const available = typeof b.availableUsd === 'number' ? b.availableUsd : null
+    const blocked = admission.blocked === true || (available !== null && available <= 0)
+    const money = (n: number | null) => (n === null ? '?' : `$${n.toFixed(2)}`)
+    return {
+      ok: true,
+      availableUsd: available,
+      ceilingUsd: typeof b.ceilingUsd === 'number' ? b.ceilingUsd : null,
+      spentUsd: typeof b.spentUsd === 'number' ? b.spentUsd : null,
+      blocked,
+      reason: admission.reason || json?.reason || null,
+      detail: blocked
+        ? `Balance exhausted (${money(available)} left)${admission.reason ? ` — ${admission.reason}` : ''}.`
+        : `${money(available)} left of ${money(typeof b.ceilingUsd === 'number' ? b.ceilingUsd : null)} (spent ${money(typeof b.spentUsd === 'number' ? b.spentUsd : null)}).`,
+    }
+  } catch (e) {
+    return { ok: false, availableUsd: null, ceilingUsd: null, spentUsd: null, blocked: false, reason: 'timeout', detail: `Credit report failed: ${(e as Error).message}` }
+  }
+}
+
 function appetizeKey(): string {
   return String(process.env['APPETIZE_API_KEY'] || process.env['APPETIZE_TOKEN'] || '').trim()
 }
@@ -217,17 +264,20 @@ async function runCloudHealth() {
     }
   }
   try {
-    const c = runCloud()
+    const [c, credits] = [runCloud(), await runCloudCredits()]
     const list = await c.sandboxes.list({ name: NAME })
     const live = list.find((s) => s.state === 'running')
     return {
       id: 'runcloud' as ProviderId,
       label: 'Run Cloud',
       configured: true,
-      reachable: true,
+      reachable: !credits.blocked,
       mcp: RUNCLOUD_MCP,
       sandboxId: live?.id || null,
-      detail: live ? `Sandbox ${live.id} is running.` : 'API reachable, no live sandbox.',
+      balanceUsd: credits.availableUsd,
+      ceilingUsd: credits.ceilingUsd,
+      blocked: credits.blocked,
+      detail: live ? `Sandbox ${live.id} running. ${credits.detail}` : credits.detail,
     }
   } catch (e) {
     return {
@@ -349,46 +399,83 @@ async function startRunCloud(note: string) {
 }
 
 /**
- * Start a device session. Revyl first; on quota/rate-limit/timeout/session
- * failure the router falls back to run_cloud immediately.
+ * Start a device session on the first provider that still has balance.
+ * Order: Revyl free minutes -> Run Cloud paid credits -> Appetize.
+ * A provider is skipped when its balance is gone and dropped the moment it
+ * answers with quota / rate-limit / auth / timeout / session failure, so the
+ * user always lands on the next one without touching anything.
  */
 async function startSession() {
-  if (quota().revyl.remaining > 0) {
+  const tried: { provider: ProviderId; reason: FailReason; message: string }[] = []
+  const fallbackFrom = () => {
+    const last = tried.length ? tried[tried.length - 1] : undefined
+    return last ? { from: last.provider, reason: last.reason } : null
+  }
+  const order: ProviderId[] = ['revyl', 'runcloud', 'appetize']
+  let previous: ProviderId | null = null
+
+  for (const provider of order) {
+    if (provider === 'revyl' && !revylKey()) continue
+    if (provider === 'runcloud' && !runCloudKey()) continue
+    if (provider === 'appetize' && !appetizeKey()) continue
+
+    if (quota()[provider].remaining <= 0) {
+      if (previous) noteFallback(previous, provider, 'quota')
+      tried.push({ provider, reason: 'quota', message: 'Local minute cap used up.' })
+      continue
+    }
+
+    if (provider === 'runcloud') {
+      const credits = await runCloudCredits()
+      if (credits.blocked || (credits.availableUsd !== null && credits.availableUsd <= 0)) {
+        if (previous) noteFallback(previous, 'runcloud', 'quota')
+        tried.push({ provider, reason: 'quota', message: credits.detail })
+        continue
+      }
+    }
+
     try {
-      const r = await revylMcp('tools/list', {})
-      const tools: string[] = Array.isArray(r.json?.result?.tools)
-        ? r.json.result.tools.map((t: any) => String(t?.name))
-        : []
-      const session = openSession('revyl', 'revyl free tier')
+      if (provider === 'revyl') {
+        const r = await revylMcp('tools/list', {})
+        const tools: string[] = Array.isArray(r.json?.result?.tools)
+          ? r.json.result.tools.map((t: any) => String(t?.name))
+          : []
+        const session = openSession('revyl', 'revyl free tier')
+        return {
+          provider: 'revyl' as ProviderId,
+          sessionId: session.id,
+          tools,
+          fallback: fallbackFrom(),
+          note: 'Revyl MCP session armed (free tier).',
+        }
+      }
+      if (provider === 'runcloud') {
+        const started = await startRunCloud('run cloud paid credits')
+        return {
+          ...started,
+          fallback: fallbackFrom(),
+        }
+      }
+      const url = `https://appetize.io/embed?token=${encodeURIComponent(appetizeKey())}`
+      const session = openSession('appetize', 'appetize free tier')
       return {
-        provider: 'revyl' as ProviderId,
+        provider: 'appetize' as ProviderId,
         sessionId: session.id,
-        tools,
-        fallback: null,
-        note: 'Revyl MCP session armed (free tier).',
+        url,
+        fallback: fallbackFrom(),
+        note: 'Appetize session link issued (30 free minutes/month).',
       }
     } catch (e) {
       const err = e as Error & { reason?: FailReason }
       const reason = err.reason || 'session'
-      if (reason === 'auth') {
-        throw new Error(`Revyl auth failed: ${err.message}. Fix REVYL_API_KEY or add RUN_CLOUD_API_KEY.`)
-      }
-      noteFallback('revyl', 'runcloud', reason)
-      if (!runCloudKey()) {
-        throw new Error(
-          `Revyl failed (${reason}: ${err.message}) and no Run Cloud key is set, so no device could start.`
-        )
-      }
-      const started = await startRunCloud(`fallback from revyl (${reason})`)
-      return { ...started, fallback: { from: 'revyl' as ProviderId, reason } }
+      tried.push({ provider, reason, message: err.message })
+      previous = provider
+      continue
     }
   }
-  noteFallback('revyl', 'runcloud', 'quota')
-  if (!runCloudKey()) {
-    throw new Error('Revyl free minutes are used up and no Run Cloud key is set.')
-  }
-  const started = await startRunCloud('revyl quota exhausted')
-  return { ...started, fallback: { from: 'revyl' as ProviderId, reason: 'quota' as FailReason } }
+
+  const summary = tried.map((t) => `${t.provider}: ${t.reason} (${t.message})`).join('; ')
+  throw new Error(`No device provider could start a session. ${summary || 'Nothing is configured yet.'}`)
 }
 
 async function status() {
