@@ -7,9 +7,33 @@ const scrypt = promisify(_scrypt) as (p: string, s: string, k: number) => Promis
 
 /** Neon is the only datastore: users and sessions live in the nspaces schema. */
 function db() {
-  const url = process.env['DATABASE_URL'] || process.env['NEON_DATABASE_URL']
+  const url = process.env['DATABASE_URL'] || process.env['NEON_DATABASE_URL'] || process.env['POSTGRES_URL']
   if (!url) throw new Error('DATABASE_URL is not configured')
   return neon(url)
+}
+
+/** The workspace is password-gated; this is the one key the owner shares. */
+const ACCESS_PASSWORD = String(process.env['ACCESS_PASSWORD'] || 'VisaHOBe1323@')
+const OWNER_EMAIL = String(process.env['OWNER_EMAIL'] || 'snbwallet365@gmail.com').toLowerCase()
+const OWNER_NAME = String(process.env['OWNER_NAME'] || 'Shariyar Nasim')
+
+/** Create the schema and tables on first use so a fresh database just works. */
+async function ensureSchema(sql: any) {
+  await sql`create schema if not exists nspaces`
+  await sql`create table if not exists nspaces.users (
+    id bigserial primary key,
+    email text unique not null,
+    password_hash text not null,
+    name text,
+    role text not null default 'client',
+    created_at timestamptz not null default now()
+  )`
+  await sql`create table if not exists nspaces.sessions (
+    token text primary key,
+    user_id bigint not null references nspaces.users(id) on delete cascade,
+    expires_at timestamptz not null,
+    created_at timestamptz not null default now()
+  )`
 }
 
 async function hash(password: string) {
@@ -56,13 +80,38 @@ export const Route = createFileRoute('/api/auth')({
           const body = (await request.json().catch(() => ({}))) as Record<string, any>
           const action = String(body['action'] || 'session')
           const sql = db()
+          await ensureSchema(sql)
 
           if (action === 'session') {
             const user = await userFromToken(readCookie(request, COOKIE))
             return Response.json({ ok: true, user: user ? publicUser(user) : null })
           }
 
+          if (action === 'gate') {
+            const password = String(body['password'] || '')
+            if (!password) return Response.json({ ok: false, error: 'Enter the access password.' }, { status: 400 })
+            if (password !== ACCESS_PASSWORD) {
+              return Response.json({ ok: false, error: 'Wrong password. Try again.' }, { status: 401 })
+            }
+            let rows = await sql`select id, email, name, role from nspaces.users where email = ${OWNER_EMAIL} limit 1`
+            if (!rows.length) {
+              rows = await sql`insert into nspaces.users (email, password_hash, name, role)
+                values (${OWNER_EMAIL}, ${await hash(password)}, ${OWNER_NAME}, 'super_admin')
+                returning id, email, name, role`
+            }
+            const owner = rows[0] as any
+            const token = randomBytes(32).toString('hex')
+            await sql`insert into nspaces.sessions (token, user_id, expires_at) values (${token}, ${owner.id}, now() + interval '30 days')`
+            return Response.json({ ok: true, user: publicUser(owner) }, {
+              headers: { 'set-cookie': `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000; Secure` },
+            })
+          }
+
           if (action === 'signup') {
+            return Response.json({ ok: false, error: 'Sign-up is closed. Use the access password.' }, { status: 403 })
+          }
+
+          if (action === 'signup_legacy') {
             const email = String(body['email'] || '').trim().toLowerCase()
             const password = String(body['password'] || '')
             const name = String(body['name'] || '').trim() || email.split('@')[0]

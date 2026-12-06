@@ -1,8 +1,7 @@
-import { createFileRoute, redirect, useNavigate, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, LockKeyhole, LoaderCircle, Mail, User, HelpCircle, Globe2, ShieldCheck } from "lucide-react";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Eye, EyeOff, LockKeyhole, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { sessionUser } from "@/lib/auth";
-import { Button } from "@/components/ui/button";
 import { signInSeat } from "@/grok/lib/rbac";
 
 export const Route = createFileRoute("/auth")({
@@ -11,171 +10,211 @@ export const Route = createFileRoute("/auth")({
     const user = await sessionUser();
     if (user) throw redirect({ to: "/" });
   },
-  head: () => ({ meta: [
-    { title: "Sign in · Nspaces" },
-    { name: "description", content: "Sign in to the Nspaces AI agent workspace." },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "N Space · Access" },
+      { name: "description", content: "Password-protected N Space execution workspace." },
+      { name: "theme-color", content: "#05060a" },
+    ],
+  }),
   component: AuthScreen,
 });
 
-type Role = "super_admin" | "agency_staff" | "client";
-const ROLES: { id: Role; label: string; hint: string }[] = [
-  { id: "super_admin", label: "Super Admin", hint: "Full workspace, vault and agent control" },
-  { id: "agency_staff", label: "Agency Staff", hint: "Visa, employer and case workflows" },
-  { id: "client", label: "Client", hint: "Your applications and documents" },
-];
+const CSS = `
+@keyframes nsFloat { 0%,100% { transform: translate3d(0,0,0) scale(1) } 50% { transform: translate3d(2%,-3%,0) scale(1.08) } }
+@keyframes nsFloat2 { 0%,100% { transform: translate3d(0,0,0) scale(1.05) } 50% { transform: translate3d(-3%,2%,0) scale(0.95) } }
+@keyframes nsShine { 0% { transform: translateX(-120%) } 100% { transform: translateX(220%) } }
+@keyframes nsRise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes nsShake { 10%,90% { transform: translateX(-2px) } 30%,70% { transform: translateX(3px) } 50% { transform: translateX(-4px) } }
+@keyframes nsPulse { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+.ns-wrap { position: fixed; inset: 0; overflow: hidden; background: #05060a; display: flex; align-items: center; justify-content: center; padding: 22px; }
+.ns-blob { position: absolute; border-radius: 50%; filter: blur(80px); will-change: transform; }
+.ns-b1 { width: 62vmax; height: 62vmax; left: -18vmax; top: -22vmax; background: radial-gradient(circle at 30% 30%, rgba(94,92,255,.85), rgba(94,92,255,0) 62%); animation: nsFloat 18s ease-in-out infinite; }
+.ns-b2 { width: 54vmax; height: 54vmax; right: -16vmax; bottom: -20vmax; background: radial-gradient(circle at 60% 60%, rgba(0,209,255,.7), rgba(0,209,255,0) 64%); animation: nsFloat2 22s ease-in-out infinite; }
+.ns-b3 { width: 40vmax; height: 40vmax; right: 8vmax; top: -12vmax; background: radial-gradient(circle at 50% 50%, rgba(255,92,180,.55), rgba(255,92,180,0) 66%); animation: nsFloat 26s ease-in-out infinite; }
+.ns-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 62px 62px; mask-image: radial-gradient(circle at 50% 45%, #000 25%, transparent 78%); -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 25%, transparent 78%); }
+.ns-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(5,6,10,0) 30%, rgba(5,6,10,.72) 72%, #05060a 100%); }
+.ns-card { position: relative; width: 100%; max-width: 424px; border-radius: 30px; padding: 30px 26px 24px; background: linear-gradient(165deg, rgba(24,26,38,.9), rgba(10,11,18,.86)); border: 1px solid rgba(255,255,255,.11); box-shadow: 0 40px 120px -30px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.09); backdrop-filter: blur(28px) saturate(160%); -webkit-backdrop-filter: blur(28px) saturate(160%); animation: nsRise .7s cubic-bezier(.2,.8,.2,1) both; }
+.ns-shine { position: absolute; inset: 0; border-radius: 30px; overflow: hidden; pointer-events: none; }
+.ns-shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 42%; background: linear-gradient(105deg, transparent, rgba(255,255,255,.10), transparent); animation: nsShine 7s ease-in-out infinite; }
+.ns-input { width: 100%; height: 54px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.055); color: #fff; font-size: 16px; letter-spacing: .16em; padding: 0 52px 0 48px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s; }
+.ns-input::placeholder { letter-spacing: .04em; color: rgba(255,255,255,.34); }
+.ns-input:focus { border-color: rgba(126,124,255,.85); background: rgba(255,255,255,.09); box-shadow: 0 0 0 4px rgba(110,108,255,.18); }
+.ns-btn { width: 100%; height: 54px; border-radius: 16px; border: 0; color: #fff; font-size: 15.5px; font-weight: 650; letter-spacing: .01em; cursor: pointer; background: linear-gradient(100deg, #6a5bff, #3f8bff 46%, #00c6ff); box-shadow: 0 16px 40px -14px rgba(74,110,255,.9), inset 0 1px 0 rgba(255,255,255,.32); transition: transform .16s, box-shadow .16s, filter .16s; }
+.ns-btn:hover { filter: brightness(1.06); box-shadow: 0 20px 48px -14px rgba(74,110,255,1), inset 0 1px 0 rgba(255,255,255,.4); }
+.ns-btn:active { transform: scale(.985); }
+.ns-btn:disabled { filter: saturate(.6) brightness(.85); cursor: default; }
+.ns-err { animation: nsShake .5s ease; }
+.ns-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 12px #34d399; animation: nsPulse 2.4s ease-in-out infinite; }
+@media (max-width: 420px) { .ns-card { padding: 26px 20px 20px; border-radius: 26px; } }
+@media (prefers-reduced-motion: reduce) { .ns-b1,.ns-b2,.ns-b3,.ns-shine::after,.ns-dot { animation: none !important; } }
+`;
 
 function AuthScreen() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [role, setRole] = useState<Role>("super_admin");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
+  const [shake, setShake] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const active = ROLES.find((r) => r.id === role)!;
+  useEffect(() => {
+    const t = setTimeout(() => inputRef.current?.focus(), 350);
+    return () => clearTimeout(t);
+  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setError(""); setNote("");
-    if (mode === "up" && password !== confirm) { setError("Passwords do not match."); return; }
-    if (password.length < 8) { setError("Use at least 8 characters."); return; }
+    setError("");
+    if (!password.trim()) {
+      setError("Enter the access password.");
+      setShake((n) => n + 1);
+      return;
+    }
     setBusy(true);
     try {
-      const post = async (action: string, extra: Record<string, unknown> = {}) => {
-        const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email: email.trim(), password, ...extra }) });
-        return r.json();
-      };
-      if (mode === "in") {
-        const d = await post("signin");
-        if (!d.ok) { setError(d.error || "Invalid login credentials"); return; }
-        signInSeat(d.user?.email ?? email.trim(), (d.user?.role ?? role) as Role);
+      const r = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "gate", password }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d?.ok) {
+        setError(d?.error || "Wrong password. Try again.");
+        setShake((n) => n + 1);
         setPassword("");
-        await navigate({ to: "/", replace: true });
-      } else {
-        const d = await post("signup", { name: name.trim(), role });
-        if (!d.ok) { setError(d.error || "Could not create the account."); return; }
-        signInSeat(d.user?.email ?? email.trim(), (d.user?.role ?? role) as Role);
-        await navigate({ to: "/", replace: true });
+        inputRef.current?.focus();
+        return;
       }
+      signInSeat(d.user?.email ?? "owner", "super_admin");
+      await navigate({ to: "/", replace: true });
     } catch {
       setError("Could not reach the server. Try again.");
-    } finally { setBusy(false); }
+      setShake((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const google = async () => {
-    setError("Google sign-in is not connected. Use your email and password.");
-  };
-
-  const forgot = async () => {
-    if (!email.trim()) { setError("Enter your email first."); return; }
-    setNote("Password resets are handled by your workspace admin: " + email.trim());
-  };
-
-  const field = "mt-2 h-12 w-full rounded-xl border border-sep bg-surface pl-10 pr-3 text-base outline-none transition focus:border-accent";
 
   return (
-    <main className="app-bg relative flex min-h-dvh items-center justify-center overflow-y-auto px-5 py-8 text-label">
-      <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[520px] -translate-x-1/2 rounded-full bg-accent/25 blur-3xl" />
-      <section className="lg-card fade-up relative w-full max-w-sm rounded-[26px] p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-surface"><ShieldCheck size={17} /></span>
-            <span className="text-[17px] font-semibold tracking-tight">Nspaces</span>
+    <div className="ns-wrap">
+      <style>{CSS}</style>
+      <div className="ns-blob ns-b1" />
+      <div className="ns-blob ns-b2" />
+      <div className="ns-blob ns-b3" />
+      <div className="ns-grid" />
+      <div className="ns-vignette" />
+
+      <div className="ns-card">
+        <div className="ns-shine" />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 26 }}>
+          <div
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 15,
+              background: "linear-gradient(140deg,#7a6bff,#2f8bff 55%,#00d4ff)",
+              display: "grid",
+              placeItems: "center",
+              boxShadow: "0 14px 34px -12px rgba(80,120,255,.95), inset 0 1px 0 rgba(255,255,255,.45)",
+              fontSize: 21,
+              fontWeight: 800,
+              color: "#fff",
+              letterSpacing: "-.02em",
+            }}
+          >
+            N
           </div>
-          <div className="flex items-center gap-1 text-label2">
-            <button aria-label="Help" className="press rounded-full p-2 hover:bg-fill"><HelpCircle size={17} /></button>
-            <button aria-label="Language" className="press rounded-full p-2 hover:bg-fill"><Globe2 size={17} /></button>
+          <div style={{ lineHeight: 1.15 }}>
+            <div style={{ color: "#fff", fontSize: 16.5, fontWeight: 700, letterSpacing: ".01em" }}>N Space</div>
+            <div style={{ color: "rgba(255,255,255,.46)", fontSize: 12.5 }}>Execution workspace</div>
+          </div>
+          <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 7 }}>
+            <span className="ns-dot" />
+            <span style={{ color: "rgba(255,255,255,.55)", fontSize: 11.5, letterSpacing: ".08em", textTransform: "uppercase" }}>Private</span>
           </div>
         </div>
 
-        <h1 className="mt-5 text-[24px] font-semibold leading-tight">{mode === "in" ? "Sign In" : "Sign Up"}</h1>
-        <p className="mt-1 text-[13.5px] text-label2">{mode === "in" ? "Welcome back to your AI agent workspace" : "Create your workspace account"}</p>
+        <h1 style={{ color: "#fff", fontSize: 30, lineHeight: 1.1, fontWeight: 750, letterSpacing: "-.028em", margin: 0 }}>
+          Welcome back.
+        </h1>
+        <p style={{ color: "rgba(255,255,255,.52)", fontSize: 13.5, lineHeight: 1.5, margin: "10px 0 24px" }}>
+          Enter the workspace password to open your computer sessions, documents and desks.
+        </p>
 
-        <div className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-fill p-1">
-          {ROLES.map((r) => (
-            <button key={r.id} type="button" onClick={() => setRole(r.id)}
-              className={`press rounded-full px-2 py-2 text-[12px] font-semibold transition ${role === r.id ? "bg-surface text-label shadow-sm" : "text-label2"}`}>
-              {r.label}
+        <form onSubmit={submit} key={shake} className={error ? "ns-err" : undefined}>
+          <div style={{ position: "relative", marginBottom: 12 }}>
+            <LockKeyhole
+              size={18}
+              style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "rgba(255,255,255,.45)" }}
+            />
+            <input
+              ref={inputRef}
+              className="ns-input"
+              type={visible ? "text" : "password"}
+              value={password}
+              onChange={(ev) => setPassword(ev.target.value)}
+              placeholder="Workspace password"
+              autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Workspace password"
+            />
+            <button
+              type="button"
+              onClick={() => setVisible((v) => !v)}
+              aria-label={visible ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: 8,
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: 38,
+                height: 38,
+                borderRadius: 11,
+                border: 0,
+                background: "transparent",
+                color: "rgba(255,255,255,.5)",
+                cursor: "pointer",
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              {visible ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
-          ))}
-        </div>
-        <p className="mt-2 px-1 text-[11.5px] text-label3">{active.hint}</p>
+          </div>
 
-        <form onSubmit={submit} className="mt-4 space-y-3">
-          {mode === "up" && (
-            <label className="block text-[13px] font-medium">Full Name
-              <div className="relative">
-                <User size={15} className="pointer-events-none absolute left-3 top-[26px] text-label3" />
-                <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" placeholder="Your name" className={field} />
+          <div style={{ minHeight: 22, marginBottom: 10 }}>
+            {error ? (
+              <div style={{ color: "#ff8095", fontSize: 12.5, display: "flex", alignItems: "center", gap: 6 }}>
+                <Sparkles size={13} /> {error}
               </div>
-            </label>
-          )}
-
-          <label className="block text-[13px] font-medium">Email Address
-            <div className="relative">
-              <Mail size={15} className="pointer-events-none absolute left-3 top-[26px] text-label3" />
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" placeholder="you@visahobe.com" className={field} />
-            </div>
-          </label>
-
-          <label className="block text-[13px] font-medium">Password
-            <div className="relative">
-              <LockKeyhole size={15} className="pointer-events-none absolute left-3 top-[26px] text-label3" />
-              <input type={visible ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="••••••••" className={`${field} pr-12`} />
-              <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)} className="press absolute right-1.5 top-1.5 rounded-lg p-2 text-label2 hover:bg-fill">
-                {visible ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-          </label>
-
-          {mode === "up" && (
-            <label className="block text-[13px] font-medium">Confirm Password
-              <div className="relative">
-                <LockKeyhole size={15} className="pointer-events-none absolute left-3 top-[26px] text-label3" />
-                <input type={visible ? "text" : "password"} value={confirm} onChange={(e) => setConfirm(e.target.value)} required autoComplete="new-password" placeholder="••••••••" className={field} />
+            ) : (
+              <div style={{ color: "rgba(255,255,255,.34)", fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                <ShieldCheck size={13} /> One password opens the whole workspace.
               </div>
-            </label>
-          )}
+            )}
+          </div>
 
-          {mode === "in" && (
-            <div className="flex justify-end">
-              <button type="button" onClick={forgot} className="text-[12px] font-semibold text-accent">Forgot Password?</button>
-            </div>
-          )}
-
-          {error && <p role="alert" className="rounded-xl bg-[#ff3b30]/10 px-3 py-2 text-[12.5px] text-[#d70015]">{error}</p>}
-          {note && <p className="rounded-xl bg-[#34c759]/12 px-3 py-2 text-[12.5px] text-[#1f8a3b]">{note}</p>}
-
-          <Button type="submit" disabled={busy} variant="ghost" className="press liquid h-12 w-full rounded-full bg-accent text-surface hover:bg-accent/90">
-            {busy && <LoaderCircle className="animate-spin" />}{busy ? "Please wait…" : mode === "in" ? "Sign In" : "Create Account"}
-          </Button>
+          <button className="ns-btn" type="submit" disabled={busy}>
+            {busy ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+                <LoaderCircle size={17} className="animate-spin" /> Unlocking
+              </span>
+            ) : (
+              "Unlock workspace"
+            )}
+          </button>
         </form>
 
-        <div className="my-4 flex items-center gap-3 text-[11.5px] text-label3">
-          <span className="h-px flex-1 bg-sep" /> OR <span className="h-px flex-1 bg-sep" />
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <span style={{ color: "rgba(255,255,255,.34)", fontSize: 11.5 }}>VisaMOTion · N Space</span>
+          <span style={{ color: "rgba(255,255,255,.34)", fontSize: 11.5 }}>Encrypted session</span>
         </div>
-
-        <button type="button" onClick={google} className="press flex h-12 w-full items-center justify-center gap-2 rounded-full border border-sep bg-surface text-[14px] font-semibold hover:bg-fill">
-          <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.3 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.5 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.9l-7.6-5.9c-2 1.4-4.7 2.4-8 2.4-6.4 0-11.8-3.7-13.7-9.1l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
-          Continue with Google
-        </button>
-
-        {mode === "up" && <p className="mt-4 text-center text-[11px] leading-relaxed text-label3">By signing up, you agree to our Terms and Privacy Policy.</p>}
-
-        <p className="mt-4 text-center text-[13px] text-label2">
-          {mode === "in" ? "Don't have an account? " : "Already have an account? "}
-          <button type="button" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setNote(""); }} className="font-semibold text-accent">
-            {mode === "in" ? "Sign Up" : "Sign In"}
-          </button>
-        </p>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
