@@ -5,6 +5,7 @@ import { CATEGORY_LABEL, MCP_STARTERS, SKILLS } from "../lib/skills";
 import { useRuntime } from "../lib/store";
 import { cn } from "../utils/cn";
 import { LargeTitle } from "./ui";
+import VisaTools from "./VisaTools";
 
 const ORDER: Skill["category"][] = ["framework", "mcp", "skills", "examples", "production"];
 
@@ -27,6 +28,7 @@ export default function SkillsView() {
     <div className="min-h-0 flex-1 overflow-y-auto pb-24">
       <LargeTitle title="Skills" sub="Starter projects and MCP servers." />
       <div className="mx-auto w-full max-w-[900px] px-4">
+      <div className="mt-2"><VisaTools /></div>
 
       {ORDER.map((cat) => {
         const items = SKILLS.filter((s) => s.category === cat);

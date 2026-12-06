@@ -2,7 +2,7 @@
 import type { Provider } from "./store";
 import { COARENA_CHAT_ENDPOINT, COARENA_FALLBACK_MODELS, COARENA_FREE_MODELS, COARENA_MODEL_ENDPOINT, COARENA_FEEDBACK_ENDPOINT, isFreeModel, nextFreeModel, type CoarenaFeedback } from "./coarena";
 
-export interface ChatMsg { role: "system" | "user" | "assistant"; content: string }
+export interface ChatMsg { role: "system" | "user" | "assistant"; content: string; images?: string[] }
 
 // ---------------- Key resolution ----------------
 let serverKeyCache: string | null = null;
@@ -123,13 +123,13 @@ export async function streamChat(o: Opts): Promise<string> {
   // Merge consecutive same-role messages (required by Gemini, safer for all providers)
   o = { ...o, messages: o.messages.reduce<ChatMsg[]>((acc, m) => {
     const last = acc[acc.length - 1];
-    if (last && last.role === m.role && m.role !== "system") last.content += "\n\n" + m.content; else acc.push({ ...m });
+    if (last && last.role === m.role && m.role !== "system") { last.content += "\n\n" + m.content; if (m.images?.length) last.images = [...(last.images ?? []), ...m.images]; } else acc.push({ ...m });
     return acc;
   }, []) };
 
   if (o.provider === "gemini") {
     const sys = o.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-    const contents = o.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    const contents = o.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }, ...(m.images ?? []).map((d) => { const mm = /^data:([^;]+);base64,(.*)$/.exec(d); return mm ? { inlineData: { mimeType: mm[1], data: mm[2] } } : { text: "" }; }).filter((p: any) => p.inlineData)] }));
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(o.model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
     const res = await doFetch(url, {
       method: "POST", signal: o.signal, headers: { "Content-Type": "application/json" },
@@ -158,6 +158,7 @@ export async function streamChat(o: Opts): Promise<string> {
     messages = messages.filter((m) => m.role !== "system");
     if (sys && messages[0]) messages = [{ role: "user", content: `[Context]\n${sys}\n\n[Message]\n${messages[0].content}` }, ...messages.slice(1)];
   }
+  if (!isAgent) messages = messages.map((m) => (m.images?.length ? { role: m.role, content: [{ type: "text", text: m.content }, ...m.images.map((u) => ({ type: "image_url", image_url: { url: u } }))] } : { role: m.role, content: m.content })) as any;
   const reasoningModel = /^(o\d|gpt-5)/.test(o.model) || o.model === "deepseek-reasoner";
   const body: Record<string, unknown> = isAgent
     ? { agent_id: o.agentId!.trim(), messages, stream: true }

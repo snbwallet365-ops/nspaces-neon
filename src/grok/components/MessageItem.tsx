@@ -106,9 +106,25 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
   if (m.role === "user")
     return (
       <div className="fade-up flex flex-col items-end gap-1">
-        {m.attachments?.map((a) => (
-          <div key={a.name} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 text-[13px] shadow-sm"><Paperclip size={13} className="text-[#007aff]" /> {a.name} <span className="text-label2">{Math.ceil(a.size / 1024)} KB</span></div>
-        ))}
+        {m.attachments && m.attachments.length > 0 && (
+          <div className="flex max-w-[82%] flex-wrap justify-end gap-1.5">
+            {m.attachments.map((a, i) =>
+              a.kind === "image" && a.dataUrl ? (
+                <a key={i} href={a.dataUrl} target="_blank" rel="noreferrer" title={a.name} className="block overflow-hidden rounded-[18px] shadow-sm">
+                  <img src={a.dataUrl} alt={a.name} className="max-h-[220px] max-w-[260px] object-cover" />
+                </a>
+              ) : (
+                <div key={i} title={a.note} className="flex items-center gap-2.5 rounded-[18px] bg-surface px-3 py-2 shadow-sm">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#007aff]/12 text-[#007aff]"><Paperclip size={15} /></span>
+                  <span className="min-w-0 max-w-[190px]">
+                    <span className="block truncate text-[13px] font-semibold">{a.name}</span>
+                    <span className="block truncate text-[11.5px] text-label2">{(a.kind || "file").toUpperCase()} · {a.size < 1048576 ? `${Math.ceil(a.size / 1024)} KB` : `${(a.size / 1048576).toFixed(1)} MB`}{a.pages ? ` · ${a.pages} pages` : ""}</span>
+                  </span>
+                </div>
+              )
+            )}
+          </div>
+        )}
         <div className="max-w-[82%] whitespace-pre-wrap break-words bubble-in rounded-[22px] rounded-br-[7px] bg-[#007aff] px-4.5 py-3 text-[16.5px] leading-[1.42] text-white shadow-[0_8px_22px_rgba(0,122,255,.28)]">{m.content}</div>
       </div>
     );

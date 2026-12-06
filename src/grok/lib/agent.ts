@@ -1,4 +1,6 @@
 // @ts-nocheck
+import type { Attachment } from "./files";
+import { attachmentPrompt } from "./files";
 import { skillsPrompt } from "./skills";
 import { useStore, useRuntime, KNOWLEDGE, TOOL_INFO, uid, type Bot, type Step, type ToolName } from "./store";
 import { streamChat, type ChatMsg } from "./providers";
@@ -265,16 +267,17 @@ function notify(title: string, body: string) {
 }
 
 // ---------------- Main loop ----------------
-export async function runBot(botId: string, userText: string, opt: { routine?: string; attachments?: { name: string; size: number; text: string }[]; activeBotId?: string } = {}) {
+export async function runBot(botId: string, userText: string, opt: { routine?: string; attachments?: Attachment[]; activeBotId?: string } = {}) {
   const s = S();
   const bot0 = s.bots.find((b) => b.id === botId);
   if (!bot0 || R().live[botId]) return "";
   if (R().takeover?.botId === botId) { R().showToast("Human in control — press Resume first"); return ""; }
 
-  const attachText = (opt.attachments ?? []).map((a) => `\n\n[Attached file: ${a.name}]\n${a.text.slice(0, 20000)}`).join("");
+  const attachText = (opt.attachments ?? []).map((a) => attachmentPrompt(a)).join("");
+  const attachImages = (opt.attachments ?? []).filter((a) => a.kind === "image" && a.dataUrl).map((a) => a.dataUrl as string);
   if (opt.routine) s.pushMsg(botId, { id: uid(), role: "note", content: `Routine ran · ${opt.routine}`, time: Date.now() });
   const history = (S().threads[botId] ?? []).filter((m) => m.role !== "note" && (m.content || m.role === "user")).slice(-30);
-  s.pushMsg(botId, { id: uid(), role: "user", content: userText, time: Date.now(), attachments: opt.attachments?.map(({ name, size }) => ({ name, size })) });
+  s.pushMsg(botId, { id: uid(), role: "user", content: userText, time: Date.now(), attachments: opt.attachments?.map(({ name, size, kind, dataUrl, pages, note }) => ({ name, size, kind, dataUrl, pages, note })) });
   if (!opt.routine && /\b(remember|don't forget|always reply)\b|মনে রাখ|সবসময়/i.test(userText)) s.addDoc({ title: userText.replace(/\s+/g, " ").slice(0, 56), content: userText, source: "Auto-memory", botId, pinned: true });
 
   const mid = uid();
@@ -303,7 +306,7 @@ export async function runBot(botId: string, userText: string, opt: { routine?: s
   const msgs: ChatMsg[] = [
     { role: "system", content: buildSystem(bot, userText) },
     ...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: visibleText(m.content) || "(no content)" }) as ChatMsg),
-    { role: "user", content: userText + attachText },
+    { role: "user", content: userText + attachText, ...(attachImages.length ? { images: attachImages } : {}) },
   ];
 
   const startedAt = Date.now();

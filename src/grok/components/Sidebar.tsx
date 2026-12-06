@@ -102,20 +102,21 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
               {b.main && <Crown size={11} className={active ? "text-white/80" : "text-[#ff9500]"} />}
               <span className={cn("ml-auto shrink-0 text-[11.5px]", active ? "text-white/70" : "text-label3")}>{ago(b.updatedAt)}</span>
             </div>
-            <div className="flex items-center gap-1">
-              {STATUS[status] && <span className={cn("shrink-0 text-[12.5px] font-medium", active ? "text-white" : status === "working" ? "shimmer-text" : status === "waiting" ? "text-[#ff9500]" : status === "done" ? "text-[#34c759]" : "text-[#ff3b30]")}>{STATUS[status]} ·</span>}
-              <span className={cn("truncate text-[12.5px]", active ? "text-white/80" : "text-label2")}>{status === "idle" ? b.title : b.preview}</span>
-              {b.unread ? <span className={cn("ml-auto flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-bold", active ? "bg-white text-[#007aff]" : "bg-[#007aff] text-white")}>{b.unread}</span> : null}
+            <div className="flex items-center gap-1.5">
+              <span className={cn("truncate text-[12.5px]", active ? "text-white/80" : status === "working" ? "shimmer-text font-medium" : status === "waiting" ? "font-medium text-[#ff9500]" : "text-label2")}>
+                {status === "working" ? "Working…" : status === "waiting" ? "Needs your OK" : status === "idle" ? b.title : b.preview}
+              </span>
+              {b.unread ? <span className={cn("ml-auto h-2 w-2 shrink-0 rounded-full", active ? "bg-white" : "bg-[#007aff]")} /> : null}
             </div>
           </div>
         )}
       </button>
-      {!c && (
+      {!c && (active || open) && (
         <div className="pl-[46px] pr-1">
           <div className="flex items-center gap-1">
             <button onClick={(e) => { e.stopPropagation(); toggleHistory(b.id); }} className="press flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11.5px] text-label3 hover:bg-fill">
               <ChevronDown size={11} className={cn("transition-transform", open && "rotate-180")} />
-              {chats.length ? `${chats.length} chat${chats.length > 1 ? "s" : ""}` : "chats"}
+              {chats.length ? `${chats.length} chat${chats.length > 1 ? "s" : ""}` : "History"}
             </button>
             <button onClick={(e) => { e.stopPropagation(); newChat(b.id); if (mobile) close(); }} className="press rounded-full px-1.5 py-0.5 text-[11.5px] font-semibold text-[#007aff] hover:bg-fill">+ New</button>
           </div>
@@ -188,7 +189,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {/* Navigation */}
-        <div className={cn("mb-1 space-y-0.5", c && "flex flex-col items-center")}>
+        <div className={cn("mb-2", c ? "flex flex-col items-center gap-1" : "grid grid-cols-6 gap-1 rounded-[16px] bg-[var(--surface)]/55 p-1.5 ring-1 ring-[var(--glass-border)]")}>
           {(() => {
             const granted = allowedAreas();
             const visible = NAV.filter((n) => canSee(currentSeat()?.email, n.id as any) && (!granted || granted.includes(n.id as any)));
@@ -196,14 +197,13 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
           })().map((n, i) => {
             const active = section === n.id; const bd = badge(n.id);
             return (
-              <button key={n.id} title={n.label} onClick={() => { setSection(n.id); if (mobile) close(); }} style={{ animationDelay: `${i * 30}ms` }}
-                className={cn("fade-up press relative flex items-center gap-2.5 rounded-[13px] transition-all duration-200", c ? "h-11 w-11 justify-center" : "w-full px-2 py-1.5",
-                  active ? "bg-[var(--surface)] shadow-[0_2px_10px_rgba(0,0,0,.06)]" : "hover:bg-[var(--surface)]/50")}>
-                <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[9px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_2px_8px_rgba(0,0,0,.12)]"
-                  style={{ background: `linear-gradient(160deg, ${n.color}cc, ${n.color})` }}><n.icon size={16} strokeWidth={2.2} /></span>
-                {!c && <span className={cn("flex-1 text-left text-[14.5px]", active ? "font-semibold" : "font-medium")}>{n.label}</span>}
-                {!c && n.id === "browser" && <span className={cn("h-2 w-2 rounded-full", online ? "bg-[#34c759] shadow-[0_0_6px_#34c759]" : "bg-label3")} />}
-                {!c && bd > 0 && <span className={cn("rounded-full px-1.5 text-[11.5px] font-semibold", n.id === "automations" ? "bg-[#af52de] text-white" : "text-label2")}>{bd}</span>}
+              <button key={n.id} title={n.label} aria-label={n.label} aria-current={active ? "page" : undefined} onClick={() => { setSection(n.id); if (mobile) close(); }}
+                className={cn("press relative flex items-center justify-center rounded-[11px] transition-all duration-200", c ? "h-11 w-11" : "aspect-square w-full",
+                  active ? "bg-[var(--surface)] shadow-[0_2px_10px_rgba(0,0,0,.10)] ring-1 ring-[#007aff]/25" : "hover:bg-[var(--surface)]/70")}>
+                <span className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_2px_6px_rgba(0,0,0,.12)]"
+                  style={{ background: `linear-gradient(160deg, ${n.color}cc, ${n.color})` }}><n.icon size={15} strokeWidth={2.2} /></span>
+                {n.id === "browser" && <span className={cn("absolute right-1 top-1 h-1.5 w-1.5 rounded-full", online ? "bg-[#34c759]" : "bg-label3")} />}
+                {bd > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#007aff] px-1 text-[9.5px] font-bold text-white">{bd}</span>}
               </button>
             );
           })}
@@ -212,7 +212,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
         {/* Roster */}
         {!c && (
           <div className="flex items-center px-2 pt-3 pb-1">
-            <span className="flex-1 text-[12px] font-semibold uppercase tracking-wide text-label2">Agents · {bots.length}</span>
+            <span className="flex-1 text-[12px] font-semibold text-label2">Agents</span>
             {working > 0 && <span className="flex items-center gap-1 text-[11.5px] font-medium text-[#007aff]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#007aff]" />{working} working</span>}
           </div>
         )}
@@ -237,7 +237,7 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
               style={{ background: "linear-gradient(135deg,#0a84ff 0%,#5e5ce6 55%,#bf5af2 100%)" }}>{name[0]?.toUpperCase() ?? "C"}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-semibold">{name}</span>
-              <span className="flex items-center gap-1 text-[11.5px] text-label2"><span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />Nspaces AI · connected</span>
+              <span className="flex items-center gap-1 text-[11.5px] text-label2"><span className="h-1.5 w-1.5 rounded-full bg-[#34c759]" />Online</span>
             </span>
             <ChevronsUpDown size={14} className="shrink-0 text-label3" />
           </button>

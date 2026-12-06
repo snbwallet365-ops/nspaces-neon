@@ -49,7 +49,7 @@ export interface Step {
 export interface Message {
   id: string; role: "user" | "assistant" | "note";
   content: string; reasoning?: string; steps?: Step[]; time: number;
-  error?: string; model?: string; from?: string; attachments?: { name: string; size: number }[];
+  error?: string; model?: string; from?: string; attachments?: { name: string; size: number; kind?: string; dataUrl?: string; pages?: number; note?: string }[];
   /** 1 = thumbs up, -1 = thumbs down (sent to Coarena /v1/feedback). */
   rating?: 1 | -1;
 }

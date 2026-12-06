@@ -1,6 +1,7 @@
 // @ts-nocheck
+import { readFile, prettySize, type Attachment } from "../lib/files";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Mic, Paperclip, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, History, FileText } from "lucide-react";
+import { ArrowUp, Mic, Paperclip, FileArchive, FileImage, FileSpreadsheet, FileAudio, FileVideo, File as FileIcon, Square, SlidersHorizontal, X, Trash2, ChevronDown, Smartphone, Monitor, Tablet, RefreshCw, Download, Loader2, PanelRight, History, FileText } from "lucide-react";
 import { useStore, useRuntime, PROVIDERS, type Provider } from "../lib/store";
 import { runBot, stopBot, quickBrowse } from "../lib/agent";
 import { listCoarenaModels, hasServerCoarenaKey } from "../lib/providers";
@@ -32,7 +33,9 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   const showToast = useRuntime((s) => s.showToast);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [files, setFiles] = useState<{ name: string; size: number; text: string }[]>([]);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [reading, setReading] = useState<string[]>([]);
+  const [dragOver, setDragOver] = useState(false);
   const [listening, setListening] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [device, setDevice] = useState<"phone" | "tablet" | "desktop">("desktop");
@@ -83,7 +86,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   };
 
   const send = (text = input) => {
-    const t = text.trim(); if ((!t && !files.length) || busy) return;
+    const t = text.trim(); if ((!t && !files.length) || busy || reading.length) return;
     setInput(""); const f = files; setFiles([]); stick.current = true;
     navigator.vibrate?.(10);
     // one visible bloom on the gradient, then it settles into the working state
@@ -93,16 +96,33 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
   };
   const retry = () => { const u = [...thread].reverse().find((m) => m.role === "user"); if (u) runBot(botId, u.content); };
 
-  const onFiles = async (list: FileList | null) => {
-    if (!list) return;
-    const out: typeof files = [];
-    for (const f of Array.from(list)) {
-      if (f.size > 2_000_000) { showToast(`${f.name} is too large (2MB max)`); continue; }
-      if (!/^text\/|json|csv|xml|markdown|javascript|typescript/.test(f.type) && !/\.(txt|md|csv|json|ts|tsx|js|html|css|py|xml|yml|yaml)$/i.test(f.name)) { showToast("Text-based files only (txt, md, csv, json, code)"); continue; }
-      out.push({ name: f.name, size: f.size, text: await f.text() });
+  const onFiles = async (list: FileList | File[] | null) => {
+    const arr = Array.from(list ?? []);
+    if (!arr.length) return;
+    const room = 10 - files.length;
+    if (room <= 0) { showToast("Up to 10 files per message"); return; }
+    const take = arr.slice(0, room);
+    if (arr.length > room) showToast(`Only ${room} more file${room === 1 ? "" : "s"} fit, the rest were skipped`);
+    setReading((r) => [...r, ...take.map((f) => f.name)]);
+    for (const f of take) {
+      try {
+        const att = await readFile(f);
+        setFiles((p) => [...p, att]);
+        if (att.kind === "pdf" && !att.text) showToast(att.note || "No readable text in this PDF");
+      } catch (e: any) {
+        showToast(String(e?.message || `Could not read ${f.name}`).slice(0, 120));
+      } finally {
+        setReading((r) => { const i = r.indexOf(f.name); return i < 0 ? r : [...r.slice(0, i), ...r.slice(i + 1)]; });
+      }
     }
-    setFiles((p) => [...p, ...out]);
   };
+
+  const onDrop = (e: React.DragEvent) => { e.preventDefault(); setDragOver(false); void onFiles(e.dataTransfer.files); };
+  const onPaste = (e: React.ClipboardEvent) => {
+    const fl = Array.from(e.clipboardData?.files ?? []);
+    if (fl.length) { e.preventDefault(); void onFiles(fl); }
+  };
+  const fileIcon = (k: string) => k === "zip" ? FileArchive : k === "image" ? FileImage : k === "sheet" ? FileSpreadsheet : k === "audio" ? FileAudio : k === "video" ? FileVideo : k === "pdf" || k === "doc" || k === "text" ? FileText : FileIcon;
 
   const toggleMic = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -168,20 +188,38 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
       {/* Fixed composer */}
       <div className="pb-safe relative z-10 shrink-0 px-3 pt-1 md:px-8">
         <div className="mx-auto w-full max-w-[900px]">
-          {files.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {files.map((f, i) => (
-                <span key={i} className="pop lg-pill flex items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-[13px]">
-                  <Paperclip size={12} className="text-[#007aff]" />{f.name}
-                  <button onClick={() => setFiles(files.filter((_, j) => j !== i))} className="flex h-5 w-5 items-center justify-center rounded-full bg-fill2"><X size={11} /></button>
-                </span>
+          {(files.length > 0 || reading.length > 0) && (
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              {files.map((f, i) => {
+                const Ico = fileIcon(f.kind);
+                return (
+                  <div key={f.id} title={f.note} className="pop lg-pill relative flex shrink-0 items-center gap-2 rounded-[16px] py-1.5 pl-1.5 pr-8">
+                    {f.kind === "image" && f.dataUrl
+                      ? <img src={f.dataUrl} alt="" className="h-10 w-10 rounded-[11px] object-cover" />
+                      : <span className="flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#007aff]/12 text-[#007aff]"><Ico size={18} /></span>}
+                    <span className="min-w-0 max-w-[150px]">
+                      <span className="block truncate text-[12.5px] font-semibold text-label">{f.name}</span>
+                      <span className="block truncate text-[11px] text-label2">{prettySize(f.size)}{f.pages ? ` · ${f.pages} pages` : f.entries ? ` · ${f.entries} files` : ""}</span>
+                    </span>
+                    <button onClick={() => setFiles(files.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`} className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-fill2"><X size={11} /></button>
+                  </div>
+                );
+              })}
+              {reading.map((n, i) => (
+                <div key={`r${i}`} className="lg-pill flex shrink-0 items-center gap-2 rounded-[16px] px-3 py-2.5 text-[12.5px] text-label2">
+                  <Loader2 size={14} className="animate-spin text-[#007aff]" /><span className="max-w-[140px] truncate">Reading {n}</span>
+                </div>
               ))}
             </div>
           )}
           <div
             data-busy={busy ? "true" : "false"}
             data-sending={sending ? "true" : "false"}
-            className={cn("composer-field lg-card composer-premium rounded-[30px] px-2.5 pt-2.5 pb-2.5 transition-all", listening && "ring-2 ring-[#ff3b30]/60")}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            onPaste={onPaste}
+            className={cn("composer-field lg-card composer-premium rounded-[30px] px-2.5 pt-2.5 pb-2.5 transition-all", listening && "ring-2 ring-[#ff3b30]/60", dragOver && "ring-2 ring-[#007aff]")}
           >
             {busy && (
               <button onClick={() => setRT({ rightOpen: true, rightTab: "activity" })} className="press mb-1 flex w-full items-center gap-2 rounded-2xl px-2 py-1 text-left text-[12.5px]">
@@ -200,7 +238,7 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
             />
             <div className="mt-1 flex items-center gap-1">
               <button onClick={() => fileRef.current?.click()} title="Attach" className="press flex h-9 w-9 items-center justify-center rounded-full text-label2 hover:bg-fill"><Paperclip size={18} /></button>
-              <input ref={fileRef} type="file" multiple hidden onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+              <input ref={fileRef} type="file" multiple hidden accept="*/*" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
               <button onClick={() => setModelOpen(true)} className="press flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-fill px-2.5 text-[12.5px] font-medium text-label">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: hasKey ? "#34c759" : "#ff9500" }} />
                 <span className="truncate">Auto</span><ChevronDown size={12} className="shrink-0" />

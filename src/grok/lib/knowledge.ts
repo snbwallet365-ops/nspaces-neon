@@ -36,6 +36,13 @@ export const VISA_KNOWLEDGE = `
 - Genuine Temporary Entrant / Genuine Student (GS) requirement; PIC 4020 (false info → 3-year exclusion); Schedule 3 criteria; Condition 8503 "No further stay".
 - Some refusals reviewable at the ART (Administrative Review Tribunal) — strict deadlines.
 
+## Planning rules built into the Visa tools (agree with these)
+- Passport validity after departure: Schengen 3 months, USA/UAE/Saudi/Malaysia/Singapore/Qatar 6 months, Turkey 5 months, UK/Canada/Australia/Japan valid for the stay. Blank pages: 1 to 2.
+- Schengen: 90 days in any rolling 180-day window. Count back 180 days from the reference date, clip each stay to that window, entry and exit days both count.
+- Funds: planning estimate = daily cost x days x travellers (UK 130, USA 150, Schengen 100, UAE 90, Malaysia 60 USD per day). It is a guide. Officers read the 6-month pattern and the source of funds, not only the balance.
+- Bangladesh applicants: lead with NOC/employment letter, TIN and tax return, trade licence if self-employed, 6 months bank statements with a solvency certificate, and a clear itinerary. Explain every large deposit.
+- Always say the rule is planning guidance and send the user to the official source to confirm.
+
 ## Refusal analysis method (use step by step)
 1. Quote the exact refusal ground(s) from the letter.
 2. Map each ground → the evidence the officer found missing.
