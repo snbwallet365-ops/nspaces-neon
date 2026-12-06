@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Client } from '@run-cloud/sdk'
+import { requireApproval } from '@/lib/hitlServer'
 
 /**
  * Cloud browser bridge — a real desktop Chromium in a run.cloud sandbox.
@@ -67,6 +68,10 @@ export const Route = createFileRoute('/api/cloud-browser')({
         try { body = await request.json() } catch { /* empty body */ }
         const action = String(body['action'] || '')
         try {
+          // HITL: any step that submits, pays, answers an OTP/CAPTCHA or messages a
+          // client must carry an approval id. The guard is disarmed-safe.
+          const hitlKind = String(body['hitlKind'] || '')
+          if (hitlKind) requireApproval(hitlKind, body['hitlId'] ? String(body['hitlId']) : null)
           const c = client()
           if (action === 'start') {
             const sbx = await ensureSandbox(c)
