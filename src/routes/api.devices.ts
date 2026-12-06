@@ -87,15 +87,33 @@ function revylKey(): string {
   return String(process.env['REVYL_API_KEY'] || process.env['REVYL_TOKEN'] || '').trim()
 }
 
+/**
+ * Every Run Cloud credential we hold, in priority order. Each one can belong to
+ * a different org with its own balance, so the router drains the first and
+ * rotates to the next the moment it reports an empty balance.
+ */
+function runCloudKeys(): { key: string; label: string }[] {
+  const out: { key: string; label: string }[] = []
+  const push = (raw: string | undefined, label: string) => {
+    const key = String(raw || '').trim()
+    if (key && !out.some((x) => x.key === key)) out.push({ key, label })
+  }
+  push(process.env['RUN_CLOUD_API_KEY'], 'primary')
+  push(process.env['RUN_CLOUD_API_TOKEN'], 'primary')
+  push(process.env['RUN_CLOUD_API_KEY_2'], 'backup')
+  push(process.env['RUN_CLOUD_API_TOKEN_2'], 'backup')
+  return out
+}
+
 function runCloudKey(): string {
-  return String(process.env['RUN_CLOUD_API_KEY'] || process.env['RUN_CLOUD_API_TOKEN'] || '').trim()
+  return runCloudKeys()[0]?.key || ''
 }
 
 /**
  * Real Run Cloud balance. Reads the same credit report the CLI shows, so the
  * router can switch away before a paid minute is ever refused.
  */
-async function runCloudCredits(): Promise<{
+async function runCloudCredits(keyOverride?: string): Promise<{
   ok: boolean
   availableUsd: number | null
   ceilingUsd: number | null
@@ -104,13 +122,14 @@ async function runCloudCredits(): Promise<{
   reason: string | null
   detail: string
 }> {
-  if (!runCloudKey()) {
+  const key = keyOverride || runCloudKey()
+  if (!key) {
     return { ok: false, availableUsd: null, ceilingUsd: null, spentUsd: null, blocked: true, reason: 'unconfigured', detail: 'No Run Cloud key.' }
   }
   const base = (process.env['RUN_CLOUD_API_URL'] || 'https://api.run.cloud').replace(/\/$/, '')
   try {
     const res = await fetch(`${base}/run-cloud/credits`, {
-      headers: { Authorization: `Bearer ${runCloudKey()}`, accept: 'application/json' },
+      headers: { Authorization: `Bearer ${key}`, accept: 'application/json' },
       signal: AbortSignal.timeout(15000),
     })
     const json: any = await res.json().catch(() => ({}))
@@ -142,9 +161,9 @@ function appetizeKey(): string {
   return String(process.env['APPETIZE_API_KEY'] || process.env['APPETIZE_TOKEN'] || '').trim()
 }
 
-function runCloud(): Client {
+function runCloud(keyOverride?: string): Client {
   return new Client({
-    apiKey: runCloudKey(),
+    apiKey: keyOverride || runCloudKey(),
     apiUrl: process.env['RUN_CLOUD_API_URL'] || 'https://api.run.cloud',
   })
 }
@@ -264,20 +283,26 @@ async function runCloudHealth() {
     }
   }
   try {
-    const [c, credits] = [runCloud(), await runCloudCredits()]
-    const list = await c.sandboxes.list({ name: NAME })
-    const live = list.find((s) => s.state === 'running')
+    const keys = runCloudKeys()
+    const reports = await Promise.all(keys.map((k) => runCloudCredits(k.key)))
+    const total = reports.reduce((sum, r) => sum + (typeof r.availableUsd === 'number' ? r.availableUsd : 0), 0)
+    const ceiling = reports.reduce((sum, r) => sum + (typeof r.ceilingUsd === 'number' ? r.ceilingUsd : 0), 0)
+    const usable = reports.find((r) => r.ok && !r.blocked)
+    const live = usable
+      ? await runCloud(keys[reports.indexOf(usable)]?.key).sandboxes.list({ name: NAME }).then((l: any[]) => l.find((s) => s.state === 'running'))
+      : null
     return {
       id: 'runcloud' as ProviderId,
       label: 'Run Cloud',
       configured: true,
-      reachable: !credits.blocked,
+      reachable: !!usable,
       mcp: RUNCLOUD_MCP,
       sandboxId: live?.id || null,
-      balanceUsd: credits.availableUsd,
-      ceilingUsd: credits.ceilingUsd,
-      blocked: credits.blocked,
-      detail: live ? `Sandbox ${live.id} running. ${credits.detail}` : credits.detail,
+      balanceUsd: Math.round(total * 100) / 100,
+      ceilingUsd: Math.round(ceiling * 100) / 100,
+      accounts: keys.length,
+      blocked: !usable,
+      detail: `${keys.length} account${keys.length === 1 ? '' : 's'} · $${total.toFixed(2)} left of $${ceiling.toFixed(2)}${live ? ` · sandbox ${live.id} running` : ''}`,
     }
   } catch (e) {
     return {
@@ -370,8 +395,8 @@ function noteFallback(from: ProviderId, to: ProviderId, reason: FailReason) {
   router().lastFallback = { from, to, reason, at: Date.now() }
 }
 
-async function startRunCloud(note: string) {
-  const c = runCloud()
+async function startRunCloud(note: string, keyOverride?: string) {
+  const c = runCloud(keyOverride)
   const list = await c.sandboxes.list({ name: NAME })
   const existing = list.find((s) => s.state === 'running') ?? list[0]
   const sandbox = existing
@@ -426,12 +451,25 @@ async function startSession() {
     }
 
     if (provider === 'runcloud') {
-      const credits = await runCloudCredits()
-      if (credits.blocked || (credits.availableUsd !== null && credits.availableUsd <= 0)) {
-        if (previous) noteFallback(previous, 'runcloud', 'quota')
-        tried.push({ provider, reason: 'quota', message: credits.detail })
-        continue
+      // Each key can be a different org with its own balance: drain, then rotate.
+      let lastMessage = 'no Run Cloud key with balance left'
+      for (const entry of runCloudKeys()) {
+        const credits = await runCloudCredits(entry.key)
+        if (credits.blocked || (credits.availableUsd !== null && credits.availableUsd <= 0)) {
+          lastMessage = `${entry.label}: ${credits.detail}`
+          continue
+        }
+        try {
+          const started = await startRunCloud(`run cloud ${entry.label} credits`, entry.key)
+          return { ...started, fallback: fallbackFrom() }
+        } catch (e) {
+          lastMessage = `${entry.label}: ${(e as Error).message}`
+        }
       }
+      if (previous) noteFallback(previous, 'runcloud', 'quota')
+      tried.push({ provider, reason: 'quota', message: lastMessage })
+      previous = provider
+      continue
     }
 
     try {
@@ -447,13 +485,6 @@ async function startSession() {
           tools,
           fallback: fallbackFrom(),
           note: 'Revyl MCP session armed (free tier).',
-        }
-      }
-      if (provider === 'runcloud') {
-        const started = await startRunCloud('run cloud paid credits')
-        return {
-          ...started,
-          fallback: fallbackFrom(),
         }
       }
       const url = `https://appetize.io/embed?token=${encodeURIComponent(appetizeKey())}`
