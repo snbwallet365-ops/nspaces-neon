@@ -197,7 +197,9 @@ print(json.dumps(out))
           }
           return Response.json({ ok: false, error: `unknown action: ${action}` }, { status: 400 })
         } catch (e) {
-          return Response.json({ ok: false, error: (e as Error).message }, { status: 500 })
+          const msg = (e as Error).message || 'browser action failed'
+          const status = msg.startsWith('HITL') ? 428 : 500
+          return Response.json({ ok: false, error: msg }, { status })
         }
       },
     },
