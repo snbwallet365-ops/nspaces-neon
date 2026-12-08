@@ -14,6 +14,7 @@ import BackBar from "./components/BackBar";
 import SkillsView from "./components/SkillsView";
 import DriveView from "./components/DriveView";
 import ExecutionCenter from "./components/ExecutionCenter";
+import SimpleHome from "./components/SimpleHome";
 import ComputerPanel from "./components/ComputerPanel";
 import BotEditor from "./components/BotEditor";
 import BrainView from "./components/BrainView";
@@ -105,7 +106,7 @@ export default function App() {
 
   const [section, setSection] = useState<Section>(() => {
     const s = new URLSearchParams(location.search).get("section") as Section | null;
-    return s && (s === "agents" || NAV.some((n) => n.id === s)) ? s : "agents";
+    return s && (s === "agents" || s === "home" || NAV.some((n) => n.id === s)) ? s : "home";
   });
   const [activeId, setActiveId] = useState<string | null>(() => useStore.getState().bots[0]?.id ?? null);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ns-collapsed") === "1");
@@ -196,7 +197,7 @@ export default function App() {
       const rt = useRuntime.getState();
       if (rt.drawer) { rt.set({ drawer: false }); return; }
       if (rt.rightOpen) { rt.set({ rightOpen: false }); return; }
-      setSection((cur) => (cur === "agents" ? cur : "agents"));
+      setSection((cur) => (cur === "home" ? cur : "home"));
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -204,7 +205,7 @@ export default function App() {
 
   useEffect(() => {
     // one guard entry per section, so back always has somewhere to go
-    if (section !== "agents") window.history.pushState({ section }, "");
+    if (section !== "home") window.history.pushState({ section }, "");
   }, [section]);
 
   const openKeys = () => { setSection("connections"); setRT({ drawer: false }); };
@@ -221,6 +222,7 @@ export default function App() {
       case "repos": return <ReposView />;
       case "skills": return <SkillsView />;
       case "drive": return <DriveView />;
+      case "home": return <SimpleHome onGo={(x) => setSection(x as Section)} onOpenChat={(id) => { setActiveId(id); setSection("agents"); }} />;
       case "execution": return <ExecutionCenter />;
       case "remote": return <RemoteView />;
       case "browser": return <BrowserView onOpenBot={selectBot} onNewBot={(preset) => setEditor({ open: true, id: null, preset })} />;
@@ -255,7 +257,7 @@ export default function App() {
           <button onClick={() => { setPreviewEmail(null); setSection("settings"); }} className="ml-auto shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-[12.5px]">Exit preview</button>
         </div>
       )}
-      {section !== "agents" && <BackBar label={SECTION_LABEL[section] ?? "Agents"} onBack={() => setSection("agents")} />}
+      {section !== "agents" && section !== "home" && <BackBar label={SECTION_LABEL[section] ?? "Agents"} onBack={() => setSection("home")} />}
       {content()}
     </main>
   );

@@ -220,6 +220,10 @@ const TOOL_SPECS: Record<ToolName, string> = {
 function buildSystem(bot: Bot, query: string) {
   const s = S();
   const parts = [bot.system];
+  // Length follows the ask: a simple question gets a short answer, nothing more.
+  parts.push(`## Answer length
+Match the answer to the ask. A simple question, a yes/no, a single fact or a quick how-to gets 1 to 3 short sentences, no headings, no lists. Only produce a long, structured answer when the user asks for a report, a document, a plan, a checklist or full detail. Never pad, never repeat the question, never add a summary of what you just said.`);
+
   // agents know which skills and MCP starters this workspace offers
   try { parts.push(skillsPrompt()); } catch { /* registry is optional */ }
   if (bot.knowledge && KNOWLEDGE[bot.knowledge]) parts.push(KNOWLEDGE[bot.knowledge]);

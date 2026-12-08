@@ -308,13 +308,15 @@ interface Runtime {
   models: string[]; modelsLoading: boolean;
   /** Last agent created — browser runners prefer it so a new agent is one tap away. */
   preferredBot: string | null;
+  /** Text handed to the chat screen from the simple home box. */
+  pendingPrompt: string | null;
   set: (p: Partial<Runtime>) => void;
   showToast: (t: string) => void;
 }
 export const useRuntime = create<Runtime>()((set) => ({
   live: {}, controllers: {}, browser: null, browserMin: false, approvals: {}, serverOnline: false, toast: null,
   drawer: false, rightOpen: false, rightTab: "browser", flowRuns: {},
-  models: COARENA_FALLBACK_MODELS, modelsLoading: false, takeover: null, preferredBot: null,
+  models: COARENA_FALLBACK_MODELS, modelsLoading: false, takeover: null, preferredBot: null, pendingPrompt: null,
   set: (p) => set(p),
   showToast: (t) => { set({ toast: t }); setTimeout(() => set((s) => (s.toast === t ? { toast: null } : s)), 2600); },
 }));

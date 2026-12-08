@@ -94,6 +94,14 @@ export default function ChatView({ botId, onEdit, onOpenKeys }: { botId: string;
     void autoBrowse(t);
     runBot(botId, t || `Please review the attached file${f.length > 1 ? "s" : ""}.`, { attachments: f });
   };
+  // Text typed on the simple home screen is sent as soon as the chat opens.
+  useEffect(() => {
+    const p = useRuntime.getState().pendingPrompt;
+    if (!p) return;
+    useRuntime.getState().set({ pendingPrompt: null });
+    send(p);
+  }, []);
+
   const retry = () => { const u = [...thread].reverse().find((m) => m.role === "user"); if (u) runBot(botId, u.content); };
 
   const onFiles = async (list: FileList | File[] | null) => {

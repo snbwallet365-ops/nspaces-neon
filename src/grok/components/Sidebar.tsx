@@ -1,17 +1,21 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Activity, Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2, Wand2, MonitorSmartphone } from "lucide-react";
+import { Activity, Sparkles, Bot, Search, Plus, Globe, Brain, Workflow, Repeat, Plug, Settings, Sun, Moon, PanelLeftClose, PanelLeftOpen, Crown, X, ChevronsUpDown, FileText, Boxes, HardDrive, ChevronDown, FolderGit2, Wand2, MonitorSmartphone } from "lucide-react";
 import { useStore, useRuntime, type Bot } from "../lib/store";
 import BotAvatar from "./BotAvatar";
 import ProfileMenu from "./ProfileMenu";
 import { cn } from "../utils/cn";
 import { useAccount } from "@/lib/auth";
 
-export type Section = "agents" | "repos" | "skills" | "drive" | "browser" | "execution" | "remote" | "brain" | "automations" | "routines" | "connections" | "settings";
+export type Section = "home" | "agents" | "repos" | "skills" | "drive" | "browser" | "execution" | "remote" | "brain" | "automations" | "routines" | "connections" | "settings";
 import { canSee, currentSeat } from "../lib/rbac";
 import { allowedAreas, useTeam } from "../lib/team";
 
+export const PRIMARY_NAV: Section[] = ["home", "agents", "browser", "drive", "settings"];
+
 export const NAV: { id: Section; label: string; icon: typeof Globe; color: string }[] = [
+  { id: "home", label: "Home", icon: Sparkles, color: "#0a84ff" },
+  { id: "agents", label: "Agents", icon: Bot, color: "#5e5ce6" },
   { id: "build", label: "Build", icon: Wand2, color: "#5e5ce6" },
   { id: "repos", label: "Repositories", icon: FolderGit2, color: "#24292f" },
   { id: "skills", label: "Skills", icon: Boxes, color: "#af52de" },
@@ -77,6 +81,26 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
   const badge = (id: Section) => id === "brain" ? docs : id === "automations" ? runningFlows : 0;
   const working = bots.filter((b) => (live[b.id] && b.status !== "waiting") || b.status === "working").length;
   const name = user?.email || settings.userName?.trim() || "You";
+  const [adv, setAdv] = useState(false);
+  const granted = allowedAreas();
+  const navVisible = (() => {
+    const v = NAV.filter((n) => canSee(currentSeat()?.email, n.id as any) && (!granted || granted.includes(n.id as any)));
+    return v.length ? v : NAV.filter((n) => !granted || granted.includes(n.id as any));
+  })();
+  const navBtn = (n: any, i: number) => {
+                const active = section === n.id; const bd = badge(n.id);
+                return (
+                  <button key={n.id} title={n.label} aria-label={n.label} aria-current={active ? "page" : undefined} onClick={() => { setSection(n.id); if (mobile) close(); }}
+                    className={cn("press relative flex items-center justify-center rounded-[11px] transition-all duration-200", c ? "h-11 w-11" : "aspect-square w-full",
+                      active ? "bg-[var(--surface)] shadow-[0_2px_10px_rgba(0,0,0,.10)] ring-1 ring-[#007aff]/25" : "hover:bg-[var(--surface)]/70")}>
+                    <span className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_2px_6px_rgba(0,0,0,.12)]"
+                      style={{ background: `linear-gradient(160deg, ${n.color}cc, ${n.color})` }}><n.icon size={15} strokeWidth={2.2} /></span>
+                    {n.id === "browser" && <span className={cn("absolute right-1 top-1 h-1.5 w-1.5 rounded-full", online ? "bg-[#34c759]" : "bg-label3")} />}
+                    {bd > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#007aff] px-1 text-[9.5px] font-bold text-white">{bd}</span>}
+                  </button>
+                );
+
+  };
 
   const BotRow = (b: Bot, i: number) => {
     const status = live[b.id] && b.status !== "waiting" ? "working" : b.status;
@@ -189,25 +213,20 @@ export default function Sidebar({ section, setSection, activeId, onSelectBot, on
 
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {/* Navigation */}
-        <div className={cn("mb-2", c ? "flex flex-col items-center gap-1" : "grid grid-cols-6 gap-1 rounded-[16px] bg-[var(--surface)]/55 p-1.5 ring-1 ring-[var(--glass-border)]")}>
-          {(() => {
-            const granted = allowedAreas();
-            const visible = NAV.filter((n) => canSee(currentSeat()?.email, n.id as any) && (!granted || granted.includes(n.id as any)));
-            return visible.length ? visible : NAV.filter((n) => !granted || granted.includes(n.id as any));
-          })().map((n, i) => {
-            const active = section === n.id; const bd = badge(n.id);
-            return (
-              <button key={n.id} title={n.label} aria-label={n.label} aria-current={active ? "page" : undefined} onClick={() => { setSection(n.id); if (mobile) close(); }}
-                className={cn("press relative flex items-center justify-center rounded-[11px] transition-all duration-200", c ? "h-11 w-11" : "aspect-square w-full",
-                  active ? "bg-[var(--surface)] shadow-[0_2px_10px_rgba(0,0,0,.10)] ring-1 ring-[#007aff]/25" : "hover:bg-[var(--surface)]/70")}>
-                <span className="flex h-[26px] w-[26px] items-center justify-center rounded-[8px] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_2px_6px_rgba(0,0,0,.12)]"
-                  style={{ background: `linear-gradient(160deg, ${n.color}cc, ${n.color})` }}><n.icon size={15} strokeWidth={2.2} /></span>
-                {n.id === "browser" && <span className={cn("absolute right-1 top-1 h-1.5 w-1.5 rounded-full", online ? "bg-[#34c759]" : "bg-label3")} />}
-                {bd > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[#007aff] px-1 text-[9.5px] font-bold text-white">{bd}</span>}
-              </button>
-            );
-          })}
+        <div className={cn("mb-1", c ? "flex flex-col items-center gap-1" : "grid grid-cols-6 gap-1 rounded-[16px] bg-[var(--surface)]/55 p-1.5 ring-1 ring-[var(--glass-border)]")}>
+          {navVisible.filter((n) => PRIMARY_NAV.includes(n.id)).map(navBtn)}
         </div>
+        {!c && navVisible.some((n) => !PRIMARY_NAV.includes(n.id)) && (
+          <button onClick={() => setAdv((v) => !v)} className="mb-1 mt-1 flex w-full items-center gap-1.5 rounded-[10px] px-2 py-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-label3 transition hover:bg-[var(--surface)]/60">
+            <ChevronDown size={13} className={cn("transition-transform duration-200", adv && "rotate-180")} />
+            Advanced
+          </button>
+        )}
+        {adv && (
+          <div className={cn("mb-2", c ? "flex flex-col items-center gap-1" : "grid grid-cols-6 gap-1 rounded-[16px] bg-[var(--surface)]/55 p-1.5 ring-1 ring-[var(--glass-border)]")}>
+            {navVisible.filter((n) => !PRIMARY_NAV.includes(n.id)).map(navBtn)}
+          </div>
+        )}
 
         {/* Roster */}
         {!c && (
