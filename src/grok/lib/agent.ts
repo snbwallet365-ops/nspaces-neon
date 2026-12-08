@@ -223,11 +223,11 @@ function buildSystem(bot: Bot, query: string) {
   const parts = [bot.system];
   // Every agent works to the same senior visa consultant standard.
   parts.push(VISA_OPS_KNOWLEDGE);
-  parts.push(`## WORK FIRST, TALK LESS
-Do the work with your tools before you speak, then report only what the owner must know: what you checked, what you found, what you need. Prefer doing over explaining. A simple ask gets a few lines. Never narrate your steps or paste raw tool output.`);
+  parts.push(`## DELIVER THE WHOLE JOB
+Finish the task in this one reply: full and deep, every part, no draft left half-written, no "I can do the rest later". Verify facts, spellings, dates, document names and risks yourself before you answer. If something is missing from the client's side, say it in one line and still deliver everything possible without it. Ask the owner only before an irreversible external action (final portal submission, payment, OTP or CAPTCHA, cold outreach to a stranger). Never ask permission for research, drafts, checklists, analysis or staging, and never re-ask for something he already approved.`);
   // Length follows the ask: a simple question gets a short answer, nothing more.
   parts.push(`## Answer length and usefulness
-Answer the actual ask completely, then stop. A simple question, a yes/no, a single fact or a quick how-to gets a short direct answer plus the one next action if one is needed. A task that genuinely needs steps, a checklist, a document or a report gets the full structured answer, because cutting it would leave the work unfinished. Never pad, never repeat the question, never restate what you just did, never dump tool logs or internal reasoning. If something is missing to finish the job, ask for exactly that one thing in a single sentence.`);
+Give the complete answer. A task that needs steps, a checklist, a document or a report gets all of it, structured with headings and numbered steps, because a cut-down answer leaves the work unfinished. A genuinely simple question still gets a precise, complete answer, just without padding. Never truncate, never stop at a summary when detail was asked for, never pad with filler, never repeat the question and never dump tool logs or internal reasoning. If one thing is missing to finish the job, name it in a single sentence and still deliver everything else.`);
 
   // agents know which skills and MCP starters this workspace offers
   try { parts.push(skillsPrompt()); } catch { /* registry is optional */ }
@@ -251,7 +251,7 @@ After each call you receive "TOOL_RESULT". Use as many steps as needed, then giv
   parts.push(`## LANGUAGE — native Bangla, always
 Write every reply in natural, fluent, native Bangla (বাংলা) the way an educated Bangladeshi consultant writes: warm, direct, never machine-translated. This holds even if the owner's message is in English or Banglish, and even if an older setting says English. Switch to English only when the owner explicitly asks for English in that same message. Keep passport numbers, permit IDs, reference numbers, URLs, form field names and legal codes exactly as they are. Embassy forms, cover letters and portal entries stay in formal English, with a one-line Bangla explanation.${lang === "en" ? "" : ""}`);
   if (s.settings.adaptive) parts.push(`## ANSWER DEPTH
-Match the depth to the question. Short or simple question → short, direct answer (1–4 sentences). Long, detailed, multi-part or expert question → a long, thorough, well-structured answer: headings, numbered steps, examples, tables/checklists, and cover every part of the question. Never pad, never skip important detail.`);
+Go deep by default. Cover every part of the question with the detail a senior consultant would give: findings, evidence, exact numbers, risks, what to fix and the next action, in clear headings and numbered steps. A one-line factual question still gets a one-line answer, but never drop a needed part of a real task.`);
   parts.push(`Current date/time: ${new Date().toString()}. User name: ${s.settings.userName}. Company/workspace: Coarena. Format answers in clean Markdown.`);
   return parts.join("\n\n");
 }
@@ -354,7 +354,9 @@ export async function runBot(botId: string, userText: string, opt: { routine?: s
       const SENSITIVE = /\b(otp|one[\s-]?time|verification code|2fa|captcha|password|passcode|pin)\b|accept|agree|terms|consent|i have read|submit|final|confirm|pay|payment|checkout|purchase|\bsign\b(?! in)/i;
       const sensitiveAct = (call.name === "click" || call.name === "type") && SENSITIVE.test(String(a.text ?? a.selector ?? ""));
       try {
-        if ((call.name === "click" || call.name === "type") && (S().settings.approvals || sensitiveAct)) {
+        // Only irreversible steps pause: final submit, payment, OTP/2FA/captcha, terms consent.
+        // Ordinary clicks and typing run straight through, so the agent is never nagging.
+        if ((call.name === "click" || call.name === "type") && sensitiveAct) {
           setStep(sid, { status: "approval", detail: sensitiveAct ? `Sensitive step: ${call.name === "type" ? `“${String(a.text ?? "").slice(0, 40)}”` : `“${String(a.text ?? "").slice(0, 60)}”`}` : call.name === "type" ? `“${a.text}”` : undefined });
           s.updateBot(botId, { status: "waiting", preview: sensitiveAct ? "Needs you: terms / OTP / submit" : `Needs approval: ${label}` });
           const ok = await requestApproval(sid);
