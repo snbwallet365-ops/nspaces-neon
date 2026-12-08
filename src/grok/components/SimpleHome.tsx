@@ -64,10 +64,10 @@ export default function SimpleHome({ onGo, onOpenChat }: { onGo: (s: string) => 
   };
 
   const quick = [
-    { label: "Check a visa", hint: "Country, fees, timing", icon: Plane, color: "#0a84ff", prompt: "" },
-    { label: "Read documents", hint: "Passport, bank, photos", icon: FileText, color: "#34c759", prompt: "" },
-    { label: "Open a website", hint: "Research in the browser", icon: Globe, color: "#5e5ce6", prompt: "" },
-    { label: "Status of a case", hint: "Where each file stands", icon: ShieldCheck, color: "#ff9500", prompt: "" },
+    { label: "Check a visa", hint: "Country, fees, timing", icon: Plane, color: "#0a84ff", prompt: "Check the visa requirements for " },
+    { label: "Read documents", hint: "Passport, bank, photos", icon: FileText, color: "#34c759", prompt: "Check these documents for a visa application: " },
+    { label: "Open a website", hint: "Research in the browser", icon: Globe, color: "#5e5ce6", prompt: "Open this website and tell me what matters: " },
+    { label: "Status of a case", hint: "Where each file stands", icon: ShieldCheck, color: "#ff9500", prompt: "Where does my case stand right now?" },
   ];
 
   return (
@@ -123,7 +123,10 @@ export default function SimpleHome({ onGo, onOpenChat }: { onGo: (s: string) => 
           {quick.map((q) => (
             <button
               key={q.label}
-              onClick={() => go(q.prompt || q.label)}
+              onClick={() => {
+                if (q.prompt.endsWith(" ")) { setText(q.prompt); box.current?.focus(); return; }
+                go(q.prompt);
+              }}
               className="press group flex flex-col items-start gap-2 rounded-[18px] border border-black/7 bg-white/60 p-3 text-left backdrop-blur-xl transition hover:bg-white/85 dark:border-white/10 dark:bg-white/6 dark:hover:bg-white/12"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-[11px]" style={{ background: `${q.color}1f`, color: q.color }}>

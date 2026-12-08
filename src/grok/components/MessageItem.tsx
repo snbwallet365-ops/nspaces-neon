@@ -92,7 +92,7 @@ function Markdown({ text, onPreview, typing }: { text: string; onPreview: (html:
 function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: {
   m: Message; bot: Bot; live: boolean; onPreview: (html: string) => void; onOpenKeys: () => void; onRetry: () => void; onToast: (t: string) => void;
 }) {
-  const [stepsOpen, setStepsOpen] = useState(true);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const [thinkOpen, setThinkOpen] = useState(false);
   const [speaking, setSpeaking] = useState(false);
 
@@ -173,7 +173,7 @@ function MessageItem({ m, bot, live, onPreview, onOpenKeys, onRetry, onToast }: 
         {steps.length > 0 && (
           <div className="mb-2 rounded-2xl bg-surface px-3 py-1.5 shadow-[0_0.5px_0_rgba(0,0,0,.06)]">
             <button onClick={() => setStepsOpen(!stepsOpen)} className="flex w-full items-center gap-1.5 py-1 text-[13px] text-label2">
-              <span className={running ? "shimmer-text font-semibold" : "font-medium"}>{running ? "Working" : "Worked"} · {steps.length} step{steps.length > 1 ? "s" : ""}</span>
+              <span className={running ? "shimmer-text font-semibold" : "font-medium"}>{running ? "Working" : "Details"} · {steps.length} step{steps.length > 1 ? "s" : ""}</span>
               <ChevronRight size={14} className={cn("ml-auto transition-transform", stepsOpen && "rotate-90")} />
             </button>
             {stepsOpen && <div className="pb-1">{steps.map((s) => <StepRow key={s.id} s={s} bot={bot} />)}</div>}

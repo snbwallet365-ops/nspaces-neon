@@ -221,8 +221,8 @@ function buildSystem(bot: Bot, query: string) {
   const s = S();
   const parts = [bot.system];
   // Length follows the ask: a simple question gets a short answer, nothing more.
-  parts.push(`## Answer length
-Match the answer to the ask. A simple question, a yes/no, a single fact or a quick how-to gets 1 to 3 short sentences, no headings, no lists. Only produce a long, structured answer when the user asks for a report, a document, a plan, a checklist or full detail. Never pad, never repeat the question, never add a summary of what you just said.`);
+  parts.push(`## Answer length and usefulness
+Answer the actual ask completely, then stop. A simple question, a yes/no, a single fact or a quick how-to gets a short direct answer plus the one next action if one is needed. A task that genuinely needs steps, a checklist, a document or a report gets the full structured answer, because cutting it would leave the work unfinished. Never pad, never repeat the question, never restate what you just did, never dump tool logs or internal reasoning. If something is missing to finish the job, ask for exactly that one thing in a single sentence.`);
 
   // agents know which skills and MCP starters this workspace offers
   try { parts.push(skillsPrompt()); } catch { /* registry is optional */ }
