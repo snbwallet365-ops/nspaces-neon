@@ -162,7 +162,7 @@ const DEFAULT_SETTINGS: Settings = {
   whatsapp: { phone: "", token: "", phoneNumberId: "", connected: false },
   server: { url: "http://localhost:8787", useProxy: false },
   approvals: true, notifications: false, maxSteps: 6, temperature: 0.7, userName: "You",
-  theme: "light", language: "en", adaptive: true, feedback: true,
+  theme: "light", language: "bn", adaptive: true, feedback: true,
 };
 
 const initial = () => ({

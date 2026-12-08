@@ -1,5 +1,6 @@
 // @ts-nocheck
 import type { Attachment } from "./files";
+import { VISA_OPS_KNOWLEDGE } from "./visaOpsKnowledge";
 import { attachmentPrompt } from "./files";
 import { skillsPrompt } from "./skills";
 import { useStore, useRuntime, KNOWLEDGE, TOOL_INFO, uid, type Bot, type Step, type ToolName } from "./store";
@@ -220,6 +221,10 @@ const TOOL_SPECS: Record<ToolName, string> = {
 function buildSystem(bot: Bot, query: string) {
   const s = S();
   const parts = [bot.system];
+  // Every agent works to the same senior visa consultant standard.
+  parts.push(VISA_OPS_KNOWLEDGE);
+  parts.push(`## WORK FIRST, TALK LESS
+Do the work with your tools before you speak, then report only what the owner must know: what you checked, what you found, what you need. Prefer doing over explaining. A simple ask gets a few lines. Never narrate your steps or paste raw tool output.`);
   // Length follows the ask: a simple question gets a short answer, nothing more.
   parts.push(`## Answer length and usefulness
 Answer the actual ask completely, then stop. A simple question, a yes/no, a single fact or a quick how-to gets a short direct answer plus the one next action if one is needed. A task that genuinely needs steps, a checklist, a document or a report gets the full structured answer, because cutting it would leave the work unfinished. Never pad, never repeat the question, never restate what you just did, never dump tool logs or internal reasoning. If something is missing to finish the job, ask for exactly that one thing in a single sentence.`);
@@ -242,10 +247,9 @@ After each call you receive "TOOL_RESULT". Use as many steps as needed, then giv
   const pinned = s.docs.filter((d) => d.pinned);
   if (pinned.length) parts.push("## Always-remember memory (permanent user preferences & facts)\n" + pinned.map((d) => `- ${d.title}: ${d.content.slice(0, 600)}`).join("\n"));
   const lang = s.settings.language;
-  if (lang === "bn") parts.push(`## LANGUAGE — mandatory, permanent preference
-Always write your ENTIRE reply in natural, fluent, native Bangla (বাংলা, Bengali script) exactly as an educated native Bangladeshi speaker writes — warm, clear, never machine-translated. Keep code, URLs, file names, legal/visa codes (e.g. 214(b), V4.2(a), R179(b)), product names and widely used technical terms in their original form. Tool-call JSON stays in English. For documents that must be submitted in English (embassy cover letters, contracts for foreign parties) write the document in English and add a short Bangla explanation; otherwise documents and PDFs are in Bangla.`);
-  else if (lang === "en") parts.push("## LANGUAGE\nAlways reply in English.");
-  else parts.push("## LANGUAGE\nReply in the same language the user writes in.");
+  // The owner's standing rule: native Bangla, always. English only when he asks for it in that message.
+  parts.push(`## LANGUAGE — native Bangla, always
+Write every reply in natural, fluent, native Bangla (বাংলা) the way an educated Bangladeshi consultant writes: warm, direct, never machine-translated. This holds even if the owner's message is in English or Banglish, and even if an older setting says English. Switch to English only when the owner explicitly asks for English in that same message. Keep passport numbers, permit IDs, reference numbers, URLs, form field names and legal codes exactly as they are. Embassy forms, cover letters and portal entries stay in formal English, with a one-line Bangla explanation.${lang === "en" ? "" : ""}`);
   if (s.settings.adaptive) parts.push(`## ANSWER DEPTH
 Match the depth to the question. Short or simple question → short, direct answer (1–4 sentences). Long, detailed, multi-part or expert question → a long, thorough, well-structured answer: headings, numbered steps, examples, tables/checklists, and cover every part of the question. Never pad, never skip important detail.`);
   parts.push(`Current date/time: ${new Date().toString()}. User name: ${s.settings.userName}. Company/workspace: Coarena. Format answers in clean Markdown.`);
